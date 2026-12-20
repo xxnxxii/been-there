@@ -602,7 +602,7 @@ function delBtn(e){
 }
 function renderLog(){
   const cols=$('cols');
-  const msg=!cfgOk?'尚未設定 Supabase：請在檔案開頭填入 SUPABASE_URL 與 SUPABASE_KEY。':!user?'請先登入。':loadErr?'讀取失敗，請重新整理頁面。':null;
+  const msg=!cfgOk?'尚未設定 Supabase：請在檔案開頭填入 SUPABASE_URL 與 SUPABASE_KEY。':!user?'請先登入。':loadErr?'讀取失敗：'+loadErr:null;
   if(msg){cols.replaceChildren(h('div',{class:'empty'},msg));return}
   const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(!onlyBad||e.verdict==='bad'||(e.items||[]).some(i=>i.rating<=2))&&(!listQ||hit(e,listQ))&&(!cityFilter||e.city===cityFilter)&&(!cuisineFilter||e.cuisine===cuisineFilter));
   if(!list.length){cols.replaceChildren(h('div',{class:'empty'},!loaded?'讀取中…':entries.length?'沒有符合條件的紀錄。':'還沒有紀錄。吃完一餐後按右上角「寫一筆」。'));return}
@@ -813,7 +813,7 @@ const fromRow=r=>({id:r.id,venue:r.venue,address:r.address||'',city:r.city||'',d
 async function refresh(){
   if(!sb||!user){entries=[];loaded=true;renderAll();return}
   const{data,error}=await sb.from('entries').select('*').order('date',{ascending:false});
-  if(error){loadErr=true;entries=[];loaded=true;renderAll();return}
+  if(error){loadErr=error.message||error.code||'未知錯誤';console.error(error);entries=[];loaded=true;renderAll();return}
   loadErr=false;entries=data.map(fromRow);
   const paths=entries.map(e=>e.photo).filter(Boolean);
   if(paths.length){
