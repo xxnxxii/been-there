@@ -120,7 +120,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .ld{display:flex;align-items:baseline;gap:10px}
 .ld i{flex:1;border-bottom:2px dotted #D9CDB4;transform:translateY(-4px);min-width:12px}
 .ld .p{color:var(--mute);font-size:13px}
-.ld .r{width:34px;text-align:right;font-weight:500}
+.ld .r{text-align:right;font-weight:500;white-space:nowrap}
 .ld.low .nm,.ld.low .r{color:var(--terra-d);font-weight:500}
 .quote{display:flex;gap:12px;align-items:flex-start}
 .quote span{font:56px/.8 var(--en);color:var(--terra);margin-top:6px}
@@ -348,7 +348,12 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 /* 店名欄的下拉小箭頭 */
 #f-venue::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .rv{font-style:normal;margin-left:10px;padding:0 10px;border:1px solid #6B5420;border-radius:99px;font-size:11px;letter-spacing:.14em;color:#6B5420;background:#F3E4C8;font-weight:500;white-space:nowrap}
-.ld.top .r{color:#6B5420}
+.st{font-size:.85em;letter-spacing:.06em;margin-left:6px;white-space:nowrap}
+.st b{font-weight:400}
+.st .on{color:var(--terra-d)}
+.st .off{color:#D8CFC0}
+.keep .st .off{color:rgba(74,58,26,.28)}
+.ld .r .st{margin:0;font-size:13px}
 .card .rv{margin-left:6px;padding:0 8px;font-size:10.5px;letter-spacing:.1em;line-height:1.7}
 </style>
 </head>
@@ -550,7 +555,7 @@ function renderKeep(){
     const seen=new Set(),pick=[];
     for(const e of s){if(e.verdict!==v)continue;const kk=key(e.venue);if(seen.has(kk))continue;seen.add(kk);pick.push(e);if(pick.length>=3)break}
     return h('div',{class:'keep-col'},h('span',{class:'k'},k+'　'+t),
-      ...(pick.length?pick.flatMap(e=>[h('h3',null,e.venue),h('p',null,e.note||(e.items||[]).map(i=>i.name+' '+i.rating).join('　')||'沒有備註')]):[h('p',null,empty)]));
+      ...(pick.length?pick.flatMap(e=>[h('h3',null,e.venue),h('p',null,...(e.note?[e.note]:(e.items||[]).length?dishNodes(e.items).filter(x=>!(x&&x.className==='rv')):['沒有備註']))]):[h('p',null,empty)]));
   };
   $('keep-cols').replaceChildren(col('01','想再吃','good','還沒有想再吃的店。'),col('02','踩雷','bad','還沒有踩雷，運氣不錯。'),col('03','再看看','ok','還沒有標成普通的店。'));
 }
@@ -568,10 +573,12 @@ function renderFacets(){
   const sel=(label,opts,val,fn)=>{const x=h('select',{class:'facet','aria-label':label},h('option',{value:''},label),...opts.map(o=>h('option',{value:o,selected:o===val},o)));x.onchange=()=>fn(x.value);return x};
   box.replaceChildren(sel('全部縣市',cities,cityFilter,v=>{cityFilter=v;renderLog()}),sel('全部料理',cus,cuisineFilter,v=>{cuisineFilter=v;renderLog()}));
 }
+const starsEl=n=>h('span',{class:'st',role:'img','aria-label':n+' 星'},h('b',{class:'on'},'★'.repeat(n)),h('b',{class:'off'},'★'.repeat(5-n)));
+const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?`（${i.note}）`:null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
 function card(e){
   const sc=score(e),loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
-  const dish=(e.items||[]).flatMap((i,k)=>[k?'　':null,`${i.name} ${i.rating}`+(i.note?`（${i.note}）`:''),i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
+  const dish=dishNodes(e.items);
   return h('article',{class:'card'},media,
     h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),
       e.verdict==='bad'?h('span',{class:'pill'},`踩雷　${sc.toFixed(1)} / 5`):h('span',null,`${sc.toFixed(1)} / 5`)),
@@ -646,7 +653,7 @@ function groupView(g,q){
     h('div',{class:'score'},h('div',{class:'n'},h('b',null,a.toFixed(1)),h('small',null,'/ 5')),h('div',{class:'vr'}),
       h('div',{class:'meta'},`吃過 ${n} 次（內用 ${d}・外送 ${n-d}）`,h('br'),`最近 ${last}`),
       bads?h('div',{class:'stamp'},'踩雷'):null),
-    items.length?h('div',{class:'lead-list'},items.map(i=>h('div',{class:'ld'+(i.rating<=2?' low':i.rating>=5?' top':'')},h('span',{class:'nm'},...mark(i.name,q),i.note?h('small',{style:'color:var(--mute);margin-left:8px;font-weight:300'},i.note):null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null),h('i'),i.price?h('span',{class:'p'},money(i.price)):null,h('span',{class:'r'},'★'+i.rating)))):null,
+    items.length?h('div',{class:'lead-list'},items.map(i=>h('div',{class:'ld'+(i.rating<=2?' low':i.rating>=5?' top':'')},h('span',{class:'nm'},...mark(i.name,q),i.note?h('small',{style:'color:var(--mute);margin-left:8px;font-weight:300'},i.note):null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null),h('i'),i.price?h('span',{class:'p'},money(i.price)):null,h('span',{class:'r'},starsEl(i.rating))))):null,
     ne?h('div',{class:'quote'},h('span',null,'“'),h('p',null,ne.note)):null);
 }
 
