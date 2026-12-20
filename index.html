@@ -71,7 +71,19 @@ h2{margin:0;font:500 34px/1.3 var(--serif);letter-spacing:.12em}
 .keep-col p{margin:0;font-size:13px;line-height:1.9;color:#4A3A1A}
 .log{padding-top:80px;padding-bottom:40px}
 .log-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:28px}
-.facets{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:48px}
+.facets{display:flex;flex-direction:column;gap:14px;margin-bottom:48px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fl{width:44px;flex:none;font-size:12px;letter-spacing:.16em;color:var(--mute)}
+.fchip{height:30px;padding:0 13px;border:1px solid #D9D0C1;border-radius:99px;background:none;font:400 13px var(--sans);letter-spacing:.06em;color:#5C5145;cursor:pointer;white-space:nowrap;transition:all .2s}
+.fchip:hover{border-color:#231C16}
+.fchip[aria-pressed=true]{background:#231C16;border-color:#231C16;color:#FAF6EE}
+.fin{border:0;border-bottom:1px solid var(--ink);background:none;border-radius:0;padding:4px 2px;font:400 13px var(--sans);letter-spacing:.06em;color:var(--ink);min-width:150px;flex:1;max-width:260px;outline:0}
+.fin::placeholder{color:#ABA092}
+.fsum{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.14em;color:var(--mute)}
+.fsum b{font-weight:500;color:var(--ink)}
+.dnt{flex-basis:100%;display:flex;align-items:flex-start;gap:6px;margin:1px 0 4px;font-size:13px;line-height:1.7;color:var(--mute)}
+.dnt .bub{flex:none;line-height:0;margin-top:5px;color:#9A8E7F}
+.dnt .bub svg{width:13px;height:13px;display:block}
 .facets[hidden]{display:none}
 .facet{border:0;border-bottom:1px solid var(--ink);background:none;border-radius:0;padding:4px 20px 4px 2px;font-size:13px;letter-spacing:.1em;color:var(--ink);cursor:pointer}
 .addr{font-size:13px;color:var(--mute);letter-spacing:.04em;margin-top:-8px}
@@ -362,7 +374,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .dishes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
 .dishes li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0}
 .dishes .dn2{color:var(--ink)}
-.dishes small{font-size:13px;margin-left:6px}
+
 .dishes .st{margin-left:10px}
 .vseg label.dis{opacity:.4;cursor:not-allowed}
 .vseg label.dis:hover{color:#6B5F52}
@@ -535,7 +547,7 @@ const mapLink=(n,a)=>h('a',{class:'ll',href:mapUrl(n,a),target:'_blank',rel:'noo
 const TINT={good:['#F3E4C8','#6B5420'],ok:['#EAE2D3','#5A534B'],bad:['#F0DAD1','#7A3A28']};
 
 let entries=[],sb=null,user=null,loaded=false,loadErr=false;
-let modeFilter='all',onlyBad=false,listQ='',cityFilter='',cuisineFilter='';
+let modeFilter='all',verdictFilter='all',starFilter='',has5=false,listQ='',cityFilter='',addrQ='',cuisineSet=new Set();
 let modal={open:false,mode:'result',q:'',ask:''};
 let editing=null,formPhoto=null,formFile=null,lastFocus=null;
 
@@ -572,24 +584,39 @@ function renderKeep(){
 }
 function renderFilters(){
   const b=(label,on,fn)=>h('button',{class:'ll',type:'button','aria-pressed':String(on),onclick:fn},label);
-  const set=m=>()=>{modeFilter=m;renderFilters();renderLog()};
-  $('filters').replaceChildren(...[b('全部',modeFilter==='all'&&!onlyBad,()=>{modeFilter='all';onlyBad=false;listQ='';cityFilter='';cuisineFilter='';renderFilters();renderFacets();renderLog()}),
-    b('內用',modeFilter==='dine',set('dine')),b('外送',modeFilter==='delivery',set('delivery')),
-    b('只看雷',onlyBad,()=>{onlyBad=!onlyBad;renderFilters();renderLog()}),
+  const V=(k,l)=>b(l,verdictFilter===k,()=>{verdictFilter=k;renderFilters();renderLog()});
+  const M=(k,l)=>b(l,modeFilter===k,()=>{modeFilter=modeFilter===k?'all':k;renderFilters();renderLog()});
+  $('filters').replaceChildren(...[V('all','全部'),V('good','想再吃'),V('ok','普通'),V('bad','踩雷'),M('dine','內用'),M('delivery','外送'),
     listQ?h('button',{class:'ll',type:'button',onclick:()=>{listQ='';renderFilters();renderLog()}},`搜尋「${listQ}」 ×`):null].filter(Boolean));
 }
+const filtering=()=>verdictFilter!=='all'||modeFilter!=='all'||starFilter||has5||listQ||cityFilter||addrQ||cuisineSet.size;
+function clearFilters(){verdictFilter='all';modeFilter='all';starFilter='';has5=false;listQ='';cityFilter='';addrQ='';cuisineSet.clear();renderFilters();renderFacets();renderLog()}
 function renderFacets(){
   const cities=CITIES.filter(c=>entries.some(e=>e.city===c)),cus=[...new Set(entries.map(e=>e.cuisine).filter(Boolean))];
-  const box=$('facets');box.hidden=!cities.length&&!cus.length;
-  const sel=(label,opts,val,fn)=>{const x=h('select',{class:'facet','aria-label':label},h('option',{value:''},label),...opts.map(o=>h('option',{value:o,selected:o===val},o)));x.onchange=()=>fn(x.value);return x};
-  box.replaceChildren(sel('全部縣市',cities,cityFilter,v=>{cityFilter=v;renderLog()}),sel('全部料理',cus,cuisineFilter,v=>{cuisineFilter=v;renderLog()}));
+  const box=$('facets');box.hidden=!entries.length;
+  const chip=(label,on,fn)=>h('button',{class:'fchip',type:'button','aria-pressed':String(on),onclick:fn});
+  const mk=(label,on,fn)=>{const c=chip(label,on,fn);c.textContent=label;return c};
+  const stars=[['5','5 星'],['4+','4 星以上'],['3-','3 星以下']].map(([k,l])=>mk(l,starFilter===k,()=>{starFilter=starFilter===k?'':k;renderFacets();renderLog()}));
+  stars.push(mk('有 5 星品項',has5,()=>{has5=!has5;renderFacets();renderLog()}));
+  const cuChips=cus.map(c=>mk(c,cuisineSet.has(c),()=>{cuisineSet.has(c)?cuisineSet.delete(c):cuisineSet.add(c);renderFacets();renderLog()}));
+  const sel=h('select',{class:'facet','aria-label':'縣市'},h('option',{value:''},'全部縣市'),...cities.map(o=>h('option',{value:o,selected:o===cityFilter},o)));
+  sel.onchange=()=>{cityFilter=sel.value;renderLog()};
+  const ai=h('input',{class:'fin',type:'text',placeholder:'地址關鍵字',value:addrQ,'aria-label':'地址關鍵字'});
+  ai.oninput=()=>{addrQ=ai.value;renderLog()};
+  const clr=h('button',{class:'ll',type:'button',id:'fclr',onclick:clearFilters},'清除篩選');
+  box.replaceChildren(
+    h('div',{class:'frow'},h('span',{class:'fl'},'星級'),...stars),
+    ...(cus.length?[h('div',{class:'frow'},h('span',{class:'fl'},'料理'),...cuChips)]:[]),
+    h('div',{class:'frow'},h('span',{class:'fl'},'地區'),...(cities.length?[sel]:[]),ai),
+    h('div',{class:'fsum'},h('span',{id:'fcount'}),clr));
 }
 const starsEl=n=>h('span',{class:'st',role:'img','aria-label':n+' 星'},h('b',{class:'on'},'★'.repeat(n)),h('b',{class:'off'},'★'.repeat(5-n)));
-const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?`（${i.note}）`:null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
+const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?` ${i.note}`:null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
+function noteLine(t){const b=h('span',{class:'bub'});b.innerHTML=BUB(false);return h('div',{class:'dnt'},b,h('span',null,t))}
 function card(e){
   const sc=score(e),low=e.verdict==='bad'||sc<3,loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
-  const items=(e.items||[]).length?h('ul',{class:'dishes'},e.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.note?h('small',null,`（${i.note}）`):null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null))):null;
+  const items=(e.items||[]).length?h('ul',{class:'dishes'},e.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.rating>=5?h('em',{class:'rv'},'期待回訪'):null,i.note?noteLine(i.note):null))):null;
   return h('article',{class:'card'+(low?' low':'')},media,
     h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),h('span',null,`${sc.toFixed(1)} / 5`)),
     h('div',{class:'trow'},h('h3',null,e.venue),low?h('div',{class:'stamp cstamp'},'踩雷'):null),
@@ -615,7 +642,13 @@ function renderLog(){
   const cols=$('cols');
   const msg=!cfgOk?'尚未設定 Supabase：請在檔案開頭填入 SUPABASE_URL 與 SUPABASE_KEY。':!user?'請先登入。':loadErr?'讀取失敗：'+loadErr:null;
   if(msg){cols.replaceChildren(h('div',{class:'empty'},msg));return}
-  const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(!onlyBad||e.verdict==='bad'||(e.items||[]).some(i=>i.rating<=2))&&(!listQ||hit(e,listQ))&&(!cityFilter||e.city===cityFilter)&&(!cuisineFilter||e.cuisine===cuisineFilter));
+  const sc=e=>score(e),aq=key(addrQ);
+  const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(verdictFilter==='all'||e.verdict===verdictFilter)
+    &&(!starFilter||(starFilter==='5'?sc(e)>=4.75:starFilter==='4+'?sc(e)>=4:sc(e)<=3))
+    &&(!has5||(e.items||[]).some(i=>i.rating>=5))&&(!listQ||hit(e,listQ))&&(!cityFilter||e.city===cityFilter)
+    &&(!cuisineSet.size||cuisineSet.has(e.cuisine))&&(!aq||key((e.address||'')+(e.city||'')+(e.district||'')).includes(aq)));
+  const fc=$('fcount');if(fc){fc.replaceChildren('共 ',h('b',null,list.length),' 筆')}
+  const fk=$('fclr');if(fk)fk.hidden=!filtering();
   if(!list.length){cols.replaceChildren(h('div',{class:'empty'},!loaded?'讀取中…':entries.length?'沒有符合條件的紀錄。':'還沒有紀錄。吃完一餐後按右上角「寫一筆」。'));return}
   const L=h('div',{class:'col'}),R=h('div',{class:'col r'});
   list.forEach((e,i)=>(i%2?R:L).append(card(e)));
@@ -645,7 +678,7 @@ function renderResultView(keepFocus){
     gs.slice(0,5).forEach(g=>kids.push(groupView(g,q)));
     if(gs.length>5)kids.push(h('p',{style:'margin:0;color:var(--mute);font-size:13px'},`還有 ${gs.length-5} 家，請到完整紀錄查看。`));
     kids.push(h('div',{class:'acts'},
-      h('button',{class:'ll',type:'button',style:'font-size:12px;letter-spacing:.2em;font-weight:500',onclick:()=>{listQ=q;modeFilter='all';onlyBad=false;closeModal();renderFilters();renderLog();$('log').scrollIntoView({behavior:'smooth'})}},'查看完整紀錄')));
+      h('button',{class:'ll',type:'button',style:'font-size:12px;letter-spacing:.2em;font-weight:500',onclick:()=>{listQ=q;modeFilter='all';verdictFilter='all';closeModal();renderFilters();renderLog();$('log').scrollIntoView({behavior:'smooth'})}},'查看完整紀錄')));
   }
   dlg.replaceChildren(...kids);
 }
