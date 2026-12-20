@@ -180,7 +180,8 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .lamp::before{content:'';position:absolute;left:50%;top:62%;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,110,.62) 0%,rgba(255,176,66,.26) 36%,rgba(255,150,40,0) 70%);mix-blend-mode:screen;animation:glow 5s ease-in-out infinite;pointer-events:none}
 @keyframes glow{0%,100%{opacity:.92;transform:scale(1)}50%{opacity:1;transform:scale(1.07)}}
 .lead{max-width:none}
-.lead span{display:block}
+.lead>span{display:block}
+.lead .nb{display:inline-block;font-style:normal}
 .btn-pill{background:rgba(255,214,140,.14);color:#FFF1D2;border:1px solid rgba(244,185,66,.7);padding:10px 28px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 0 22px rgba(244,185,66,.26),inset 0 0 14px rgba(255,200,100,.12);text-shadow:0 0 10px rgba(255,190,90,.55);transition:background .4s,box-shadow .4s,border-color .4s}
 .btn-pill:hover{filter:none;background:rgba(255,214,140,.26);border-color:rgba(255,206,110,.95);box-shadow:0 0 32px rgba(244,185,66,.46),inset 0 0 16px rgba(255,200,100,.2)}
 .card:not(:has(.media)){border-top:1px solid var(--ink);padding-top:22px}
@@ -195,6 +196,8 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .f textarea:focus{box-shadow:none}
 .f input::placeholder,.f textarea::placeholder{color:rgba(90,83,75,.5)}
 .f .hint{font-size:12px;color:var(--mute);letter-spacing:.06em}
+.dateinline{border:0;border-bottom:1px dotted rgba(43,40,37,.45);background:transparent;font:400 16px/1.5 var(--serif);letter-spacing:.06em;color:var(--ink);padding:0 0 1px;cursor:pointer;width:9.6em;caret-color:transparent}
+.dateinline:focus{outline:none;border-bottom-color:var(--terra-d)}
 .datef input{font:500 28px/1.3 var(--serif);letter-spacing:.08em;cursor:pointer;border-bottom-style:dotted;width:auto;max-width:100%}
 .datef input[readonly]{caret-color:transparent}
 .geo{font-size:13px;letter-spacing:.08em;color:var(--mute);min-height:1.4em}
@@ -225,10 +228,128 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .dd-p button:hover,.dd-p button[aria-selected=true]{background:#F3E8D8}
 .dr{display:block}
 .dr1{display:grid;grid-template-columns:1fr 72px 56px 24px;gap:12px;align-items:end}
-.dnote{width:100%;margin-top:2px;font-size:14px!important;color:var(--mute)!important}
+.nwrap{margin-top:4px;display:flex;min-height:28px;align-items:center}
+.dnote{width:100%;font-size:14px!important;color:var(--ink)!important}
+.nbub{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px dashed rgba(43,40,37,.38);background:none;border-radius:99px;padding:2px 12px;font-size:12px;letter-spacing:.08em;color:var(--mute);cursor:pointer;transition:background .3s,color .3s,border-color .3s}
+.nbub:hover{border-color:var(--terra-d);color:var(--terra-d)}
+.nbub.on{border:1px solid transparent;background:#F3E8D8;color:var(--ink);font-size:13px;padding:3px 14px;letter-spacing:.04em}
+.nbub.on:hover{background:#EBDDC6;color:var(--ink)}
 .dl{gap:14px}
 .dhd{grid-template-columns:1fr 72px 56px 24px;gap:12px;letter-spacing:.14em}
+.dd-b{cursor:text}
+.f .dd-b input[type=text]{flex:1;min-width:0;border:0;padding:0;background:transparent;font:inherit;box-shadow:none;letter-spacing:.04em}
+.dd-b:focus-within{border-bottom-color:var(--terra-d);box-shadow:0 1px 0 var(--terra-d)}
+.dd:has(.dd-p:not([hidden])) .dd-b::after{transform:translateY(-30%) rotate(225deg)}
+.dd-none{grid-column:1/-1;padding:10px 8px;color:var(--mute);font-size:14px}
 @media (max-width:520px){.mrow{gap:18px}.dd-p{grid-template-columns:1fr}}
+</style>
+<style>
+/* ===== 參考示意稿：紙本筆記卡片 ===== */
+#form.dlg{max-width:640px;background-color:#FAF6EE;background-image:radial-gradient(rgba(35,28,22,.025) 1px,transparent 0);background-size:20px 20px;border:1px solid rgba(228,221,208,.7);border-radius:24px;padding:36px 40px;gap:26px;box-shadow:0 28px 80px rgba(0,0,0,.45)}
+@media (max-width:520px){#form.dlg{padding:26px 22px}}
+.fh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;border-bottom:1px solid #E4DDD0}
+.eyeline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.lab2{font-size:10px;letter-spacing:.28em;font-weight:500;color:#A23B2A}
+.dot{color:#D4CBB9;font-size:12px}
+.datewrap{display:inline-flex;align-items:center}
+.datebtn{display:inline-flex;align-items:center;gap:6px;border:0;border-bottom:1px solid transparent;background:none;padding:0 0 2px;font:500 13px/1.4 var(--serif);letter-spacing:.08em;color:#5C5145;cursor:pointer;transition:all .2s}
+.datebtn:hover{color:#231C16;border-bottom-color:#C7BCB0}
+.datebtn svg{color:rgba(162,59,42,.8)}
+.dhint{font:400 10px var(--sans);letter-spacing:.1em;color:#9A8E7F;opacity:0;transition:opacity .2s;margin-left:2px}
+.datebtn:hover .dhint,.datebtn:focus-visible .dhint{opacity:1}
+.dateinline{width:auto;font:500 13px/1.5 var(--serif);letter-spacing:.08em;cursor:text;border:0;border-bottom:1px solid #231C16;background:#F2ECE0;padding:0 6px;caret-color:auto}
+#form h1{margin:6px 0 0;font:500 34px/1.2 var(--serif);letter-spacing:.06em;text-shadow:none}
+#form .x{width:40px;height:40px;border-color:#D9D0C1;color:#5C5145}
+#form .x:hover{border-color:#231C16;color:#231C16;background:rgba(242,236,224,.7)}
+#form .f>label,#form .f>.l{font-size:11px;letter-spacing:.16em;color:#7C7062;font-weight:400}
+#form .f input[type=text],#form .f input[type=number]{border-bottom:1px solid #E4DDD0;font-size:15px;letter-spacing:.03em}
+#form .f input[type=text]:hover{border-bottom-color:#C7BCB0}
+#form .f input:focus,#form .f textarea:focus{border-bottom-color:#231C16;box-shadow:none}
+#form .f input.big{font-size:24px;padding:6px 0 10px;letter-spacing:.04em}
+#form .f textarea{font:400 14px/32px var(--sans);letter-spacing:.04em;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#E4DDD0 31px,#E4DDD0 32px) local}
+#form .f textarea:focus{background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,#CFC4B2 31px,#CFC4B2 32px) local}
+.rule{border:0;border-top:1px solid #E4DDD0;margin:0}
+/* category dropdown (floating panel) */
+.dd{position:relative}
+.dd-p{position:absolute;left:0;right:0;top:100%;margin-top:8px;z-index:40;display:block;background:#FAF6EE;border:1px solid #DFD6C7;border-radius:16px;box-shadow:0 14px 34px rgba(35,28,22,.14);padding:8px 0;max-height:256px;overflow-y:auto}
+.dd-p button{display:flex;width:100%;align-items:center;gap:12px;border:0;background:none;border-radius:0;padding:10px 16px;font-size:14px;letter-spacing:.04em;cursor:pointer;text-align:left}
+.dd-p button:hover,.dd-p button[aria-selected=true]{background:#EFE9DD}
+.dd-none{padding:10px 16px;color:var(--mute);font-size:14px}
+#form .f .dd-b input[type=text]{border:0;padding:0;box-shadow:none;font-size:15px}
+/* mode switch */
+.sw{width:204px;padding:3px;background:#EFE9DD;border:1px solid #E4DDD0;overflow:visible}
+.sw:hover{border-color:#CFC4B2}
+.sw:focus-visible{outline:none;border-color:#231C16;box-shadow:0 0 0 2px rgba(35,28,22,.14)}
+.sw-t{background:#231C16;box-shadow:0 1px 3px rgba(35,28,22,.2);pointer-events:none}
+.sw-o{font-size:13.5px;color:#6B5F52;pointer-events:none;white-space:nowrap}
+.sw[aria-checked=false] .sw-o:nth-child(2),.sw[aria-checked=true] .sw-o:nth-child(3){color:#FAF6EE;font-weight:500}
+.chip{border-color:#D9D0C1;color:#5C5145}
+.chip:hover{border-color:#231C16}
+.chip[aria-pressed=true]{background:#231C16;border-color:#231C16;color:#FAF6EE}
+/* dishes */
+.ds{display:flex;flex-direction:column;gap:16px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sh h2{margin:0;font:500 17px/1.4 var(--serif);letter-spacing:.06em}
+.sh span{font-size:11px;letter-spacing:.08em;color:#9A8E7F}
+.ds .dl{gap:16px}
+.dr{display:block;padding-bottom:12px;border-bottom:1px dotted #DDD3C3}
+.dr1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.dr .dn{flex:1;min-width:140px;border:0;background:transparent;padding:4px 0;font:400 14.5px var(--sans);color:#231C16;letter-spacing:.02em}
+.dr .pw{display:flex;align-items:baseline;gap:4px;width:84px;flex:none}
+.dr .cur{font-size:11px;color:#9A8E7F}
+.dr .pi{width:100%;border:0;background:transparent;padding:4px 0;font:400 14px var(--serif);color:#231C16}
+.dr .dn:focus,.dr .pi:focus,.dr .nin:focus{outline:none;box-shadow:none}
+.dr .dn::placeholder,.dr .pi::placeholder,.dr .nin::placeholder{color:#ABA092}
+.stars{display:flex;gap:2px;flex:none}
+.stars button{border:0;background:none;padding:0;line-height:0;cursor:pointer;color:#D8CFC0;transition:transform .15s,color .15s}
+.stars button.on{color:#A23B2A}
+.stars button:hover{transform:scale(1.12)}
+.nbtn,.rmb{border:0;background:none;padding:0 0 0 4px;line-height:0;cursor:pointer;color:#ABA092;transition:color .2s;flex:none}
+.nbtn:hover,.rmb:hover{color:#231C16}
+.nbtn.on{color:#A23B2A}
+.rmb:hover{color:#A23B2A}
+.nrow{display:flex;align-items:center;margin-top:8px;padding-left:8px;border-left:2px solid #E4DDD0;transition:border-color .2s}
+.nrow:focus-within{border-left-color:#A23B2A}
+.dr .nin{width:100%;border:0;background:transparent;padding:2px 0;font:400 12.5px var(--sans);color:#5C5145}
+/* totals / portion / verdict */
+.f .nt{display:flex;align-items:baseline;gap:6px;border-bottom:1px solid #E4DDD0;padding-bottom:4px;transition:border-color .2s}
+.f .nt:focus-within{border-bottom-color:#231C16}
+.nt span{font-size:12px;color:#9A8E7F;letter-spacing:.08em}
+#form .f .nt input[type=number]{border:0;box-shadow:none;padding:2px 0;font:400 16px var(--serif)}
+.pbs{display:flex;gap:16px;padding-top:6px}
+.pbs button{border:0;background:none;border-bottom:1px solid transparent;padding:0 0 2px;font-size:13px;color:#8E8273;cursor:pointer;transition:color .2s}
+.pbs button:hover{color:#231C16}
+.pbs button[aria-pressed=true]{color:#231C16;font-weight:500;border-bottom-color:#231C16}
+.vseg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px;border-radius:99px;background:#EFE9DD;border:1px solid #E4DDD0}
+.vseg label{position:relative;text-align:center;padding:8px 0;border-radius:99px;font-size:13px;letter-spacing:.1em;color:#6B5F52;cursor:pointer;transition:all .2s}
+.vseg input{position:absolute;opacity:0;pointer-events:none}
+.vseg label:hover{color:#231C16}
+.vseg label:has(input:checked){background:#231C16;color:#FAF6EE}
+.vseg label:has(input[value=bad]:checked){background:#A23B2A}
+.vseg label:has(input:focus-visible){outline:3px solid var(--honey);outline-offset:1px}
+.ff{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:18px;border-top:1px solid #E4DDD0;flex-wrap:wrap}
+.ff .err{flex:1;min-width:120px}
+#form .solid{background:#231C16;padding:10px 28px;letter-spacing:.18em}
+#form .solid:hover{filter:none;background:#3A2F26}
+</style>
+<style>
+/* 固定彈窗：外層不捲動，只有內容區在視窗內捲動 */
+#fveil,#veil,#lveil{overflow:hidden;align-items:center;padding:16px}
+#form.dlg{max-height:calc(100dvh - 32px);overflow:hidden;padding:0;gap:0}
+.fh{padding:32px 40px 20px;flex:none}
+.fbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;padding:26px 40px;display:flex;flex-direction:column;gap:26px}
+.fbody::-webkit-scrollbar{display:none}
+.fbody>*{flex:none}
+.ff{padding:16px 40px 24px;flex:none}
+@media (max-width:520px){.fh{padding:24px 22px 16px}.fbody{padding:22px}.ff{padding:14px 22px 20px}}
+#dlg{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none}
+#dlg::-webkit-scrollbar{display:none}
+#dlg>*{flex:none}
+/* 店名欄的下拉小箭頭 */
+#f-venue::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
+.rv{font-style:normal;margin-left:10px;padding:0 10px;border:1px solid #6B5420;border-radius:99px;font-size:11px;letter-spacing:.14em;color:#6B5420;background:#F3E4C8;font-weight:500;white-space:nowrap}
+.ld.top .r{color:#6B5420}
+.card .rv{margin-left:6px;padding:0 8px;font-size:10.5px;letter-spacing:.1em;line-height:1.7}
 </style>
 </head>
 <body>
@@ -247,7 +368,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
     <div class="hero-col">
       <div class="badge" id="badge">&nbsp;</div>
       <h1>點之前，<br>先翻翻<em> been there? </em></h1>
-      <p class="lead"><span>外送、內用，每一餐都寫下來。</span><span>下次猶豫的時候，輸入店名，</span><span>就知道自己當時怎麼說。</span></p>
+      <p class="lead"><span>外送、內用，每一餐都寫下來。</span><span><i class="nb">下次猶豫的時候，</i><i class="nb">輸入店名，</i><i class="nb">就知道自己當時怎麼說。</i></span></p>
       <label class="search">
         <input type="search" id="q" placeholder="輸入店名或餐點" autocomplete="off" aria-label="搜尋店名或餐點">
         <button class="ll" type="button" id="go">查詢</button>
@@ -294,41 +415,49 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 </div>
 
 <div class="veil" id="fveil" hidden>
-  <form class="dlg" id="form" novalidate role="dialog" aria-modal="true" aria-labelledby="ftitle" style="max-width:580px">
-    <div class="dh"><div><div class="lab">NEW ENTRY</div><div id="ftitle" style="font:500 28px/1.3 var(--serif);letter-spacing:.1em;margin-top:4px">寫一筆</div></div><button class="x" type="button" id="fx" aria-label="關閉視窗">×</button></div>
-    <div class="f datef"><label for="f-date">日期</label><input type="date" id="f-date" readonly><span class="hint">預設今天，點一下可修改</span></div>
-    <div class="f"><label for="f-venue">店名</label><input type="text" id="f-venue" autocomplete="off" list="venue-list"><datalist id="venue-list"></datalist>
+  <form class="dlg" id="form" novalidate role="dialog" aria-modal="true" aria-labelledby="ftitle">
+    <header class="fh">
+      <div>
+        <div class="eyeline"><span class="lab2">NEW ENTRY</span><span class="dot" aria-hidden="true">·</span>
+          <span class="datewrap"><button type="button" id="date-btn" class="datebtn" title="點擊編輯日期"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span id="date-txt"></span><span class="dhint">點擊編輯</span></button><input type="date" id="f-date" class="dateinline" aria-label="日期" hidden></span></div>
+        <h1 id="ftitle">寫一筆</h1>
+      </div>
+      <button class="x" type="button" id="fx" aria-label="關閉視窗">×</button>
+    </header>
+    <div class="fbody">
+    <div class="f"><label for="f-venue">店名</label><input type="text" id="f-venue" class="big" autocomplete="off" list="venue-list" placeholder="輸入店名"><datalist id="venue-list"></datalist>
       <div class="vtools"><a class="ll" id="v-map" href="#" target="_blank" rel="noopener" aria-disabled="true">在 Google 地圖查看</a></div></div>
-    <div class="f"><label for="f-address">地址</label><input type="text" id="f-address" autocomplete="off" placeholder="從縣市開始填，例如 台北市中正區…"><div class="geo" id="geo"></div></div>
+    <div class="f"><label for="f-address">地址</label><input type="text" id="f-address" autocomplete="off" placeholder="從縣市開始填寫"><div class="geo" id="geo"></div></div>
     <div class="f"><span class="l" id="dd-l">料理分類</span>
-      <div class="dd"><button type="button" class="dd-b" id="dd-b" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dd-l dd-t"><span id="dd-ic"></span><span id="dd-t"></span></button>
+      <div class="dd"><div class="dd-b" id="dd-b"><span id="dd-ic"></span><input type="text" id="dd-t" role="combobox" aria-controls="dd-p" aria-expanded="false" aria-autocomplete="list" aria-labelledby="dd-l" autocomplete="off" placeholder="選擇或輸入料理分類"></div>
         <div class="dd-p" id="dd-p" role="listbox" aria-labelledby="dd-l" hidden></div></div></div>
     <div class="mrow">
       <div class="f"><span class="l" id="sw-l">方式</span>
-        <button type="button" role="switch" class="sw" id="mode-sw" aria-checked="false" aria-labelledby="sw-l"><span class="sw-t"></span><span class="sw-o">內用 / 自取</span><span class="sw-o">外送</span></button></div>
+        <button type="button" role="switch" class="sw" id="mode-sw" aria-checked="false" aria-labelledby="sw-l" title="點擊切換內用 / 自取與外送"><span class="sw-t"></span><span class="sw-o">內用 / 自取</span><span class="sw-o">外送</span></button></div>
       <div class="f" id="plat-wrap"><span class="l">外送平台</span>
         <div class="chips" id="chips" role="group" aria-label="外送平台"></div></div>
     </div>
-    <div class="f"><span class="l">餐點與單項評分（1 最差，5 最好）</span>
-      <div class="dhd"><span>品項</span><span>價格</span><span>評分</span><span></span></div>
+    <hr class="rule">
+    <section class="ds">
+      <div class="sh"><h2>餐點與單項評分</h2><span>點選星等評分</span></div>
       <div class="dl" id="dl"></div>
-      <div><button class="ll" type="button" id="add-dish" style="font-size:13px;color:var(--mute)">＋ 加一個品項</button></div>
-    </div>
+      <div><button class="ll" type="button" id="add-dish" style="font-size:12px;letter-spacing:.12em;color:#5C5145">＋ 加一個品項</button></div>
+    </section>
     <div class="row">
-      <div class="f"><label for="f-total">總花費（含運費、服務費）</label><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="NT$"></div>
-      <div class="f"><label for="f-portion">份量</label><select id="f-portion"><option value="少">偏少</option><option value="剛好" selected>剛好</option><option value="多">偏多</option></select></div>
+      <div class="f"><label for="f-total">總花費（含運費、服務費）</label><div class="nt"><span>NT$</span><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="0"></div></div>
+      <div class="f"><span class="l">份量</span><div class="pbs" id="pbs" role="group" aria-label="份量"><button type="button" data-v="少">偏少</button><button type="button" data-v="剛好">剛好</button><button type="button" data-v="多">偏多</button></div><input type="hidden" id="f-portion" value="剛好"></div>
     </div>
     <div class="f"><span class="l">整體結論</span>
-      <div class="seg v" role="radiogroup" aria-label="整體結論">
+      <div class="vseg" role="radiogroup" aria-label="整體結論">
         <label><input type="radio" name="verdict" id="f-v-good" value="good"><span>想再吃</span></label>
         <label><input type="radio" name="verdict" id="f-v-ok" value="ok"><span>普通</span></label>
         <label><input type="radio" name="verdict" id="f-v-bad" value="bad"><span>踩雷</span></label>
       </div></div>
-    <div class="f"><label for="f-note">整體備註（口味、等待時間、下次要不要點某樣）</label><textarea id="f-note"></textarea></div>
+    <div class="f"><label for="f-note">備註（口味、等待時間、下次要不要點某樣）</label><textarea id="f-note" rows="3" placeholder=""></textarea></div>
     <div class="f" id="photo-wrap"><span class="l">照片（選填）</span>
       <div class="photo-row"><img id="photo-prev" alt="" hidden><label class="ghost" for="f-photo" style="cursor:pointer">選擇照片</label><input type="file" id="f-photo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"><button class="ll" type="button" id="photo-rm" hidden style="font-size:13px;color:var(--mute)">移除照片</button></div></div>
-    <div class="err" id="err" role="alert"></div>
-    <div class="actions"><button class="ghost" type="button" id="cancel">取消</button><button class="solid" type="submit" id="save">儲存</button></div>
+    </div>
+    <div class="ff"><span class="err" id="err" role="alert"></span><div class="actions"><button class="ghost" type="button" id="cancel">取消</button><button class="solid" type="submit" id="save">收錄這筆食記</button></div></div>
   </form>
 </div>
 
@@ -442,13 +571,13 @@ function renderFacets(){
 function card(e){
   const sc=score(e),loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
-  const dish=(e.items||[]).map(i=>`${i.name} ${i.rating}`+(i.note?`（${i.note}）`:'')).join('　');
+  const dish=(e.items||[]).flatMap((i,k)=>[k?'　':null,`${i.name} ${i.rating}`+(i.note?`（${i.note}）`:''),i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
   return h('article',{class:'card'},media,
     h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),
       e.verdict==='bad'?h('span',{class:'pill'},`踩雷　${sc.toFixed(1)} / 5`):h('span',null,`${sc.toFixed(1)} / 5`)),
     h('h3',null,e.venue),
     loc?h('div',{class:'addr'},loc):null,
-    dish?h('p',null,dish+(e.note?'。'+e.note:'')):(e.note?h('p',null,e.note):null),
+    dish.length?h('p',null,...dish,e.note?'。'+e.note:null):(e.note?h('p',null,e.note):null),
     h('div',{class:'cfoot'},h('button',{class:'ll',type:'button',onclick:()=>openForm(e)},`${money(e.total)}・份量${e.portion}`),h('span',{style:'display:flex;gap:16px;align-items:baseline'},mapLink(e.venue,e.address),delBtn(e))));
 }
 function delBtn(e){
@@ -506,8 +635,8 @@ function groupView(g,q){
   const l=g.list,n=l.length,bads=l.filter(e=>e.verdict==='bad').length,a=avg(l);
   const d=l.filter(e=>e.mode==='dine').length,last=l.map(e=>e.date).sort().pop();
   const byName=new Map();
-  for(const e of l)for(const i of e.items||[]){if(i.rating<=2||key(i.name).includes(key(q))){const k=key(i.name),o=byName.get(k);if(!o||i.rating<o.rating)byName.set(k,i)}}
-  const items=[...byName.values()].sort((x,y)=>x.rating-y.rating).slice(0,4);
+  for(const e of l)for(const i of e.items||[]){if(i.rating<=2||i.rating>=5||key(i.name).includes(key(q))){const k=key(i.name),o=byName.get(k);if(!o||i.rating<o.rating)byName.set(k,i)}}
+  const items=[...byName.values()].sort((x,y)=>x.rating-y.rating).slice(0,5);
   const ne=l.find(e=>e.verdict==='bad'&&e.note)||l.find(e=>e.note);
   const ae=l.find(e=>e.address)||l.find(e=>e.city||e.cuisine)||l[0],info=[ae.cuisine,ae.address||locOf(ae)].filter(Boolean).join('・');
   return h('section',{class:'grp'},
@@ -517,19 +646,33 @@ function groupView(g,q){
     h('div',{class:'score'},h('div',{class:'n'},h('b',null,a.toFixed(1)),h('small',null,'/ 5')),h('div',{class:'vr'}),
       h('div',{class:'meta'},`吃過 ${n} 次（內用 ${d}・外送 ${n-d}）`,h('br'),`最近 ${last}`),
       bads?h('div',{class:'stamp'},'踩雷'):null),
-    items.length?h('div',{class:'lead-list'},items.map(i=>h('div',{class:'ld'+(i.rating<=2?' low':'')},h('span',{class:'nm'},...mark(i.name,q),i.note?h('small',{style:'color:var(--mute);margin-left:8px;font-weight:300'},i.note):null),h('i'),i.price?h('span',{class:'p'},money(i.price)):null,h('span',{class:'r'},'★'+i.rating)))):null,
+    items.length?h('div',{class:'lead-list'},items.map(i=>h('div',{class:'ld'+(i.rating<=2?' low':i.rating>=5?' top':'')},h('span',{class:'nm'},...mark(i.name,q),i.note?h('small',{style:'color:var(--mute);margin-left:8px;font-weight:300'},i.note):null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null),h('i'),i.price?h('span',{class:'p'},money(i.price)):null,h('span',{class:'r'},'★'+i.rating)))):null,
     ne?h('div',{class:'quote'},h('span',null,'“'),h('p',null,ne.note)):null);
 }
 
 /* ---------- form ---------- */
+const STAR='<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l2.6 5.27 5.82.85-4.21 4.1.99 5.79L10 14.77l-5.2 2.74.99-5.79-4.21-4.1 5.82-.85L10 1.5z"/></svg>';
+const BUB=on=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" fill-opacity="${on?'.18':'1'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>`;
+const XI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>';
 function dishRow(d={}){
-  const r=h('div',{class:'dr'},
-    h('div',{class:'dr1'},
-      h('input',{type:'text',placeholder:'餐點名稱','aria-label':'餐點名稱',value:d.name||''}),
-      h('input',{type:'number',inputmode:'numeric',min:'0',placeholder:'NT$','aria-label':'價格',value:d.price||''}),
-      h('select',{'aria-label':'單項評分'},[1,2,3,4,5].map(n=>h('option',{value:n,selected:n===(d.rating||3)},n))),
-      h('button',{class:'rm',type:'button','aria-label':'移除此品項',onclick:()=>{r.remove();if(!$('dl').children.length)$('dl').append(dishRow())}},'×')),
-    h('input',{type:'text',class:'dnote',placeholder:'這道的備註（選填）','aria-label':'這道餐點的備註',value:d.note||''}));
+  const r=h('div',{class:'dr'});r.dataset.rating=d.rating||3;
+  const name=h('input',{type:'text',class:'dn',placeholder:'餐點名稱','aria-label':'餐點名稱',value:d.name||''});
+  const price=h('input',{type:'number',inputmode:'numeric',min:'0',class:'pi',placeholder:'價格','aria-label':'價格',value:d.price||''});
+  const stars=h('div',{class:'stars',role:'group','aria-label':'單項評分'});
+  const paintStars=()=>[...stars.children].forEach((b,i)=>b.classList.toggle('on',i<+r.dataset.rating));
+  for(let i=1;i<=5;i++){const b=h('button',{type:'button','aria-label':i+' 星',onclick:()=>{r.dataset.rating=i;paintStars()}});b.innerHTML=STAR;stars.append(b)}
+  paintStars();
+  const note=h('input',{type:'text',class:'nin',placeholder:'這道菜的備註，按 Enter 完成','aria-label':'這道餐點的備註',value:d.note||'',maxlength:'60'});
+  const nrow=h('div',{class:'nrow',hidden:true},note),nbtn=h('button',{type:'button',class:'nbtn'});
+  let before='';
+  const paint=()=>{const v=note.value.trim();note.value=v;nbtn.classList.toggle('on',!!v);nbtn.innerHTML=BUB(!!v);nbtn.title=v||'新增這道菜的備註';nbtn.setAttribute('aria-label',v?'編輯備註：'+v:'新增這道餐點的備註')};
+  paint();
+  nbtn.addEventListener('mousedown',e=>{if(!nrow.hidden)e.preventDefault()});
+  nbtn.onclick=()=>{if(nrow.hidden){before=note.value;nrow.hidden=false;note.focus();note.select()}else note.blur()};
+  note.addEventListener('blur',()=>{paint();nrow.hidden=true});
+  note.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();note.blur()}else if(e.key==='Escape'){e.stopPropagation();note.value=before;note.blur()}});
+  const rm=h('button',{type:'button',class:'rmb','aria-label':'移除此品項',onclick:()=>{r.remove();if(!$('dl').children.length)$('dl').append(dishRow())}});rm.innerHTML=XI;
+  r.append(h('div',{class:'dr1'},name,h('div',{class:'pw'},h('span',{class:'cur'},'$'),price),stars,nbtn,rm),nrow);
   return r;
 }
 let isDelivery=false,platChoice='',cuisineVal='';
@@ -539,13 +682,29 @@ function renderChips(){
     h('input',{type:'text',id:'f-platform','aria-label':'平台名稱',placeholder:'平台名稱',value:pf?pf.value:'',hidden:platChoice!=='其他'}));
 }
 function setMode(v){isDelivery=!!v;$('mode-sw').setAttribute('aria-checked',String(isDelivery));$('plat-wrap').hidden=!isDelivery}
-function renderDD(){
-  const b=$('dd-t');$('dd-ic').innerHTML=cuisineVal?icon(cuisineVal):'';
-  b.textContent=cuisineVal||'選擇料理分類';b.className=cuisineVal?'':'ph';
-  const list=cuisineVal&&!CUISINES.includes(cuisineVal)?[...CUISINES,cuisineVal]:CUISINES;
-  $('dd-p').replaceChildren(...list.map(c=>{const o=h('button',{type:'button',role:'option','aria-selected':String(c===cuisineVal),onclick:()=>{cuisineVal=c===cuisineVal?'':c;toggleDD(false);renderDD()}},h('span'),c);o.firstChild.innerHTML=icon(c);return o}));
+const KEYS={'台式':'滷肉飯 便當 台菜 熱炒 快炒','台式小吃':'小吃 夜市 鹽酥雞 蚵仔煎 滷味 肉圓 雞排','中式':'中菜 小籠包 餃子 麵店 炒飯 川菜 湘菜','日式':'拉麵 壽司 丼飯 居酒屋 定食 日本 烏龍麵 炸物 和食','韓式':'韓國 石鍋 拌飯 炸雞 部隊鍋 韓國烤肉','港式':'茶餐廳 燒臘 港點 蝦餃 叉燒 腸粉','泰式':'泰國 酸辣 打拋 冬蔭功 綠咖哩','越式':'越南 河粉 法國麵包 春捲','義式':'義大利 披薩 pizza 義大利麵 燉飯 pasta','美式 / 速食':'美式 速食 漢堡 薯條 burger 麥當勞 肯德基','早午餐':'brunch 蛋餅 三明治 吐司 歐姆蛋 鬆餅','火鍋':'麻辣鍋 涮涮鍋 鍋物 壽喜燒 鴛鴦','燒烤':'燒肉 烤肉 串燒 烤串 bbq 炭烤','素食':'蔬食 素 齋 vegan','咖啡廳':'咖啡 cafe coffee 拿鐵 手沖','飲料':'手搖 珍奶 珍珠奶茶 奶茶 果汁 茶 特調 飲品','甜點':'蛋糕 千層 布丁 冰品 冰淇淋 甜品 可麗餅 豆花 烘焙'};
+let ddQ='',ddIdx=0,ddList=[];
+const nrm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+function ddMatch(q){
+  const base=cuisineVal&&!CUISINES.includes(cuisineVal)?[...CUISINES,cuisineVal]:CUISINES.slice();
+  q=nrm(q);if(!q)return base;
+  const sub=(hay,x)=>{let k=0;for(const ch of hay){if(ch===x[k])k++;if(k===x.length)return true}return false};
+  return base.map((c,i)=>{const lab=nrm(c),hay=lab+nrm(KEYS[c]);return{c,i,sc:lab.includes(q)?3:hay.includes(q)?2:sub(hay,q)?1:0}}).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc||a.i-b.i).map(x=>x.c);
 }
-function toggleDD(on){$('dd-p').hidden=!on;$('dd-b').setAttribute('aria-expanded',String(on))}
+function syncDD(){$('dd-ic').innerHTML=cuisineVal?icon(cuisineVal):'';$('dd-t').value=cuisineVal}
+function drawDD(){
+  ddList=ddMatch(ddQ);ddIdx=Math.max(0,Math.min(ddIdx,ddList.length-1));
+  $('dd-p').replaceChildren(...(ddList.length?ddList.map((c,i)=>{const o=h('button',{type:'button',role:'option','aria-selected':String(i===ddIdx),onmousedown:e=>e.preventDefault(),onclick:()=>pickCuisine(c)},h('span'),c);o.firstChild.innerHTML=icon(c);return o}):[h('div',{class:'dd-none'},'沒有符合的分類')]));
+  $('dd-p').hidden=false;$('dd-t').setAttribute('aria-expanded','true');
+  $('dd-p').querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'});
+}
+function pickCuisine(c){cuisineVal=c;closeDD()}
+function closeDD(){$('dd-p').hidden=true;$('dd-t').setAttribute('aria-expanded','false');ddQ='';syncDD()}
+function renderDD(){syncDD()}
+function toggleDD(on){if(on){ddQ='';ddIdx=0;drawDD()}else closeDD()}
+const fmtDate=v=>v?v.replace(/-/g,' / '):'';
+function showDate(){const d=$('f-date');$('date-txt').textContent=fmtDate(d.value)||'選擇日期';d.hidden=true;$('date-btn').hidden=false}
+function syncPortion(){$('pbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===$('f-portion').value)))}
 function updateGeo(){const g=geo($('f-address').value);$('geo').replaceChildren(...(g.city?['判斷為　',h('b',null,g.city+(g.district?' '+g.district:''))]:[$('f-address').value.trim()?'未判斷出縣市，請從縣市開始填寫':'填寫地址後會自動判斷縣市與行政區']))}
 function syncPhoto(){
   const url=formFile?URL.createObjectURL(formFile):(formPhoto&&formPhoto.url)||'';
@@ -557,14 +716,14 @@ function fillForm(d){
   cuisineVal=d.cuisine||'';renderDD();toggleDD(false);
   setMode(d.mode==='delivery');
   platChoice=PLATS.includes(d.platform)?d.platform:(d.platform?'其他':'');renderChips();if(platChoice==='其他')$('f-platform').value=d.platform;
-  const dt=$('f-date');dt.value=d.date||today();dt.readOnly=true;
-  $('f-total').value=d.total||'';$('f-portion').value=d.portion||'剛好';
+  $('f-date').value=d.date||today();showDate();
+  $('f-total').value=d.total||'';$('f-portion').value=d.portion||'剛好';syncPortion();
   $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';
   $('dl').replaceChildren(...((d.items&&d.items.length?d.items:[{}]).map(dishRow)));
   $('err').textContent='';syncPhoto();syncMap();updateGeo();
 }
 function readForm(){
-  const items=[...$('dl').children].map(r=>{const[n,p,sl,nt]=r.querySelectorAll('input,select');return{name:n.value.trim(),price:+p.value||0,rating:+sl.value,note:nt.value.trim()}}).filter(i=>i.name).map(i=>i.note?i:{name:i.name,price:i.price,rating:i.rating});
+  const items=[...$('dl').children].map(r=>{const[n,p,nt]=r.querySelectorAll('input');return{name:n.value.trim(),price:+p.value||0,rating:+r.dataset.rating||3,note:nt.value.trim()}}).filter(i=>i.name).map(i=>i.note?i:{name:i.name,price:i.price,rating:i.rating});
   const mode=isDelivery?'delivery':'dine',g=geo($('f-address').value);
   const platform=mode==='delivery'?(platChoice==='其他'?$('f-platform').value.trim():platChoice):'';
   return{id:editing?.id||null,venue:$('f-venue').value.trim(),address:$('f-address').value.trim(),city:g.city,district:g.district,cuisine:cuisineVal,mode,platform,
@@ -590,8 +749,18 @@ $('add').onclick=()=>openForm(null);
 $('fx').onclick=closeForm;$('cancel').onclick=closeForm;
 $('add-dish').onclick=()=>$('dl').append(dishRow());
 $('mode-sw').onclick=()=>setMode(!isDelivery);
-$('dd-b').onclick=()=>toggleDD($('dd-p').hidden);
-$('f-date').addEventListener('click',()=>{const d=$('f-date');if(d.readOnly){d.readOnly=false;try{d.showPicker&&d.showPicker()}catch(e){}}});
+$('dd-b').addEventListener('click',()=>$('dd-t').focus());
+$('dd-t').addEventListener('focus',e=>{ddQ='';ddIdx=0;drawDD();e.target.select()});
+$('dd-t').addEventListener('input',e=>{ddQ=e.target.value;ddIdx=0;drawDD()});
+$('dd-t').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('dd-p').hidden){drawDD();return}ddIdx=Math.max(0,Math.min(ddList.length-1,ddIdx+(e.key==='ArrowDown'?1:-1)));drawDD()}
+  else if(e.key==='Enter'){e.preventDefault();if(!$('dd-p').hidden&&ddList[ddIdx])pickCuisine(ddList[ddIdx])}
+  else if(e.key==='Tab'){if(!$('dd-p').hidden&&ddQ&&ddList[ddIdx])pickCuisine(ddList[ddIdx]);else closeDD()}
+});
+document.addEventListener('mousedown',e=>{if(!$('dd-p').hidden&&!e.target.closest('.dd')){if(!$('dd-t').value.trim())cuisineVal='';closeDD()}});
+$('date-btn').onclick=()=>{const d=$('f-date');$('date-btn').hidden=true;d.hidden=false;d.focus();try{d.showPicker&&d.showPicker()}catch(e){}};
+$('f-date').addEventListener('change',showDate);$('f-date').addEventListener('blur',showDate);
+$('pbs').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('f-portion').value=b.dataset.v;syncPortion()});
 $('f-photo').onchange=ev=>{const f=ev.target.files[0];if(f){formFile=f;syncPhoto()}ev.target.value=''};
 $('photo-rm').onclick=()=>{formFile=null;formPhoto=null;syncPhoto()};
 $('form').onsubmit=async ev=>{
