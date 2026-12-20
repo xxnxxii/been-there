@@ -355,6 +355,17 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .keep .st .off{color:rgba(74,58,26,.28)}
 .ld .r .st{margin:0;font-size:13px}
 .card .rv{margin-left:6px;padding:0 8px;font-size:10.5px;letter-spacing:.1em;line-height:1.7}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cstamp{margin:0;flex:none;font-size:18px;padding:1px 12px;border-width:2px}
+.ovr{font-size:14px;line-height:1.9;color:var(--ink)}
+.ovr b{font-weight:500;letter-spacing:.08em;color:var(--mute)}
+.dishes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--mute)}
+.dishes li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0}
+.dishes .dn2{color:var(--ink)}
+.dishes small{font-size:13px;margin-left:6px}
+.dishes .st{margin-left:10px}
+.vseg label.dis{opacity:.4;cursor:not-allowed}
+.vseg label.dis:hover{color:#6B5F52}
 </style>
 </head>
 <body>
@@ -457,7 +468,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
         <label><input type="radio" name="verdict" id="f-v-good" value="good"><span>想再吃</span></label>
         <label><input type="radio" name="verdict" id="f-v-ok" value="ok"><span>普通</span></label>
         <label><input type="radio" name="verdict" id="f-v-bad" value="bad"><span>踩雷</span></label>
-      </div></div>
+      </div><div class="geo" id="vhint" hidden>餐點平均低於 3 分，無法選「想再吃」</div></div>
     <div class="f"><label for="f-note">備註（口味、等待時間、下次要不要點某樣）</label><textarea id="f-note" rows="3" placeholder=""></textarea></div>
     <div class="f" id="photo-wrap"><span class="l">照片（選填）</span>
       <div class="photo-row"><img id="photo-prev" alt="" hidden><label class="ghost" for="f-photo" style="cursor:pointer">選擇照片</label><input type="file" id="f-photo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"><button class="ll" type="button" id="photo-rm" hidden style="font-size:13px;color:var(--mute)">移除照片</button></div></div>
@@ -576,15 +587,15 @@ function renderFacets(){
 const starsEl=n=>h('span',{class:'st',role:'img','aria-label':n+' 星'},h('b',{class:'on'},'★'.repeat(n)),h('b',{class:'off'},'★'.repeat(5-n)));
 const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?`（${i.note}）`:null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
 function card(e){
-  const sc=score(e),loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
+  const sc=score(e),low=e.verdict==='bad'||sc<3,loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
-  const dish=dishNodes(e.items);
-  return h('article',{class:'card'},media,
-    h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),
-      e.verdict==='bad'?h('span',{class:'pill'},`踩雷　${sc.toFixed(1)} / 5`):h('span',null,`${sc.toFixed(1)} / 5`)),
-    h('h3',null,e.venue),
+  const items=(e.items||[]).length?h('ul',{class:'dishes'},e.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.note?h('small',null,`（${i.note}）`):null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null))):null;
+  return h('article',{class:'card'+(low?' low':'')},media,
+    h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),h('span',null,`${sc.toFixed(1)} / 5`)),
+    h('div',{class:'trow'},h('h3',null,e.venue),low?h('div',{class:'stamp cstamp'},'踩雷'):null),
     loc?h('div',{class:'addr'},loc):null,
-    dish.length?h('p',null,...dish,e.note?'。'+e.note:null):(e.note?h('p',null,e.note):null),
+    e.note?h('div',{class:'ovr'},h('b',null,'整體評價：'),e.note):null,
+    items,
     h('div',{class:'cfoot'},h('button',{class:'ll',type:'button',onclick:()=>openForm(e)},`${money(e.total)}・份量${e.portion}`),h('span',{style:'display:flex;gap:16px;align-items:baseline'},mapLink(e.venue,e.address),delBtn(e))));
 }
 function delBtn(e){
@@ -664,10 +675,11 @@ const XI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="cu
 function dishRow(d={}){
   const r=h('div',{class:'dr'});r.dataset.rating=d.rating||3;
   const name=h('input',{type:'text',class:'dn',placeholder:'餐點名稱','aria-label':'餐點名稱',value:d.name||''});
+  name.addEventListener('input',()=>syncVerdict());
   const price=h('input',{type:'number',inputmode:'numeric',min:'0',class:'pi',placeholder:'價格','aria-label':'價格',value:d.price||''});
   const stars=h('div',{class:'stars',role:'group','aria-label':'單項評分'});
   const paintStars=()=>[...stars.children].forEach((b,i)=>b.classList.toggle('on',i<+r.dataset.rating));
-  for(let i=1;i<=5;i++){const b=h('button',{type:'button','aria-label':i+' 星',onclick:()=>{r.dataset.rating=i;paintStars()}});b.innerHTML=STAR;stars.append(b)}
+  for(let i=1;i<=5;i++){const b=h('button',{type:'button','aria-label':i+' 星',onclick:()=>{r.dataset.rating=i;paintStars();syncVerdict()}});b.innerHTML=STAR;stars.append(b)}
   paintStars();
   const note=h('input',{type:'text',class:'nin',placeholder:'這道菜的備註，按 Enter 完成','aria-label':'這道餐點的備註',value:d.note||'',maxlength:'60'});
   const nrow=h('div',{class:'nrow',hidden:true},note),nbtn=h('button',{type:'button',class:'nbtn'});
@@ -678,7 +690,7 @@ function dishRow(d={}){
   nbtn.onclick=()=>{if(nrow.hidden){before=note.value;nrow.hidden=false;note.focus();note.select()}else note.blur()};
   note.addEventListener('blur',()=>{paint();nrow.hidden=true});
   note.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();note.blur()}else if(e.key==='Escape'){e.stopPropagation();note.value=before;note.blur()}});
-  const rm=h('button',{type:'button',class:'rmb','aria-label':'移除此品項',onclick:()=>{r.remove();if(!$('dl').children.length)$('dl').append(dishRow())}});rm.innerHTML=XI;
+  const rm=h('button',{type:'button',class:'rmb','aria-label':'移除此品項',onclick:()=>{r.remove();if(!$('dl').children.length)$('dl').append(dishRow());syncVerdict()}});rm.innerHTML=XI;
   r.append(h('div',{class:'dr1'},name,h('div',{class:'pw'},h('span',{class:'cur'},'$'),price),stars,nbtn,rm),nrow);
   return r;
 }
@@ -712,6 +724,13 @@ function toggleDD(on){if(on){ddQ='';ddIdx=0;drawDD()}else closeDD()}
 const fmtDate=v=>v?v.replace(/-/g,' / '):'';
 function showDate(){const d=$('f-date');$('date-txt').textContent=fmtDate(d.value)||'選擇日期';d.hidden=true;$('date-btn').hidden=false}
 function syncPortion(){$('pbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===$('f-portion').value)))}
+function syncVerdict(){
+  const its=[...$('dl').children].map(r=>({n:r.querySelector('.dn').value.trim(),v:+r.dataset.rating||3})).filter(x=>x.n);
+  const lock=its.length>0&&its.reduce((a,x)=>a+x.v,0)/its.length<3;
+  const g=$('f-v-good'),lb=g.closest('label');
+  g.disabled=lock;lb.classList.toggle('dis',lock);$('vhint').hidden=!lock;
+  if(lock&&g.checked)$('f-v-ok').checked=true;
+}
 function updateGeo(){const g=geo($('f-address').value);$('geo').replaceChildren(...(g.city?['判斷為　',h('b',null,g.city+(g.district?' '+g.district:''))]:[$('f-address').value.trim()?'未判斷出縣市，請從縣市開始填寫':'填寫地址後會自動判斷縣市與行政區']))}
 function syncPhoto(){
   const url=formFile?URL.createObjectURL(formFile):(formPhoto&&formPhoto.url)||'';
@@ -727,7 +746,7 @@ function fillForm(d){
   $('f-total').value=d.total||'';$('f-portion').value=d.portion||'剛好';syncPortion();
   $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';
   $('dl').replaceChildren(...((d.items&&d.items.length?d.items:[{}]).map(dishRow)));
-  $('err').textContent='';syncPhoto();syncMap();updateGeo();
+  $('err').textContent='';syncPhoto();syncMap();updateGeo();syncVerdict();
 }
 function readForm(){
   const items=[...$('dl').children].map(r=>{const[n,p,nt]=r.querySelectorAll('input');return{name:n.value.trim(),price:+p.value||0,rating:+r.dataset.rating||3,note:nt.value.trim()}}).filter(i=>i.name).map(i=>i.note?i:{name:i.name,price:i.price,rating:i.rating});
