@@ -529,7 +529,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
         <label><input type="radio" name="verdict" id="f-v-good" value="good"><span>想再吃</span></label>
         <label><input type="radio" name="verdict" id="f-v-ok" value="ok"><span>普通</span></label>
         <label><input type="radio" name="verdict" id="f-v-bad" value="bad"><span>踩雷</span></label>
-      </div><div class="geo" id="vhint" hidden>餐點平均低於 3 分，無法選「想再吃」</div></div>
+      </div><div class="geo" id="vhint" hidden>沒有 4 星以上的餐點，且平均低於 3 分，無法選「想再吃」</div></div>
     <div class="f"><label for="f-note">整體評價（口味、等待時間）</label><textarea id="f-note" rows="3" placeholder=""></textarea></div>
     <div class="f" id="photo-wrap"><span class="l">照片（選填）</span>
       <div class="photo-row"><img id="photo-prev" alt="" hidden><label class="ghost" for="f-photo" style="cursor:pointer">選擇照片</label><input type="file" id="f-photo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"><button class="ll" type="button" id="photo-rm" hidden style="font-size:13px;color:var(--mute)">移除照片</button></div></div>
@@ -551,12 +551,16 @@ const money=n=>'NT$'+Math.round(n||0).toLocaleString('en-US');
 const key=s=>(s||'').trim().toLowerCase().replace(/\s+/g,'');
 const md=d=>(d||'').slice(5).replace('-','/');
 const modeShort=e=>e.mode==='delivery'?'外送'+(e.platform?' '+e.platform:''):'內用';
+const rated=items=>(items||[]).filter(i=>i.rating);
+const mean=l=>l.reduce((a,i)=>a+i.rating,0)/l.length;
+function dishScore(items){const it=rated(items);if(!it.length)return null;const top=it.filter(i=>i.rating>=4);return mean(top.length?top:it)}
 function score(e){
-  const it=(e.items||[]).filter(i=>i.rating);
-  let v=it.length?it.reduce((a,i)=>a+i.rating,0)/it.length:(+e.rating||3);
+  let v=dishScore(e.items);if(v===null)v=+e.rating||3;
   if(e.verdict==='bad')v=Math.min(v,2);
   return v;
 }
+const autoBad=e=>{const it=rated(e.items);return it.length>0&&!it.some(i=>i.rating>=4)&&mean(it)<=2};
+const isBad=e=>e.verdict==='bad'||autoBad(e);
 const avg=l=>l.reduce((a,e)=>a+score(e),0)/l.length;
 const CITIES=['台北市','新北市','基隆市','桃園市','新竹市','新竹縣','苗栗縣','台中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','台南市','高雄市','屏東縣','宜蘭縣','花蓮縣','台東縣','澎湖縣','金門縣','連江縣'];
 const CUISINES=['台式','台式小吃','中式','日式','韓式','港式','泰式','越式','義式','美式 / 速食','早午餐','火鍋','燒烤','素食','咖啡廳','飲料','甜點'];
@@ -625,7 +629,7 @@ function renderKeep(){
   const s=sorted();
   const col=(k,t,v,empty)=>{
     const seen=new Set(),pick=[];
-    for(const e of s){if(e.verdict!==v)continue;const kk=key(e.venue);if(seen.has(kk))continue;seen.add(kk);pick.push(e);if(pick.length>=3)break}
+    for(const e of s){if(!(v==='bad'?isBad(e):v==='ok'?e.verdict==='ok'&&!isBad(e):e.verdict===v))continue;const kk=key(e.venue);if(seen.has(kk))continue;seen.add(kk);pick.push(e);if(pick.length>=3)break}
     return h('div',{class:'keep-col'},h('span',{class:'k'},k+'　'+t),
       ...(pick.length?pick.flatMap(e=>[h('h3',null,e.venue),h('p',null,...(e.note?[e.note]:(e.items||[]).length?dishNodes(e.items).filter(x=>!(x&&x.className==='mb')):['沒有備註']))]):[h('p',null,empty)]));
   };
@@ -718,7 +722,7 @@ function visitsEl(e){
 }
 function noteLine(t){const b=h('span',{class:'bub'});b.innerHTML=BUB(false);return h('div',{class:'dnt'},b,h('span',null,t))}
 function card(e){
-  const sc=score(e),low=e.verdict==='bad'||sc<3,loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
+  const sc=score(e),low=isBad(e),loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
   const items=(e.items||[]).length?h('ul',{class:'dishes'},e.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.rating>=5?recBadge():null,i.note?noteLine(i.note):null))):null;
   return h('article',{class:'card'+(low?' low':'')},media,
@@ -749,7 +753,7 @@ function renderLog(){
   const msg=!cfgOk?'尚未設定 Supabase：請在檔案開頭填入 SUPABASE_URL 與 SUPABASE_KEY。':!user?'請先登入。':loadErr?'讀取失敗：'+loadErr:null;
   if(msg){cols.replaceChildren(h('div',{class:'empty'},msg));return}
   const sc=e=>score(e),aq=key(addrQ);
-  const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(verdictFilter==='all'||e.verdict===verdictFilter)
+  const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(verdictFilter==='all'||(verdictFilter==='bad'?isBad(e):verdictFilter==='ok'?e.verdict==='ok'&&!isBad(e):e.verdict===verdictFilter))
     &&(!starFilter||(starFilter==='5'?sc(e)>=4.75:starFilter==='4+'?sc(e)>=4:starFilter==='3+'?sc(e)>=3:starFilter==='2+'?sc(e)>=2:sc(e)<=3))
     &&(!has5||(e.items||[]).some(i=>i.rating>=5))&&(!listQ||hit(e,listQ))&&(!cityFilter||e.city===cityFilter)
     &&(!cuisineFilter||e.cuisine===cuisineFilter)&&(!aq||key((e.address||'')+(e.city||'')+(e.district||'')).includes(aq)));
@@ -792,7 +796,7 @@ function renderResultView(keepFocus){
   dlg.replaceChildren(...kids);
 }
 function groupView(g,q){
-  const l=g.list,n=l.length,bads=l.filter(e=>e.verdict==='bad').length,a=avg(l);
+  const l=g.list,n=l.length,bads=l.filter(isBad).length,a=avg(l);
   const d=l.filter(e=>e.mode==='dine').length,last=l.map(e=>e.date).sort().pop();
   const byName=new Map();
   for(const e of l)for(const i of e.items||[]){if(i.rating<=2||i.rating>=5||key(i.name).includes(key(q))){const k=key(i.name),o=byName.get(k);if(!o||i.rating<o.rating)byName.set(k,i)}}
@@ -801,7 +805,7 @@ function groupView(g,q){
   const ae=l.find(e=>e.address)||l.find(e=>e.city||e.cuisine)||l[0],info=[ae.cuisine,ae.address||locOf(ae)].filter(Boolean).join('・');
   return h('section',{class:'grp'},
     h('div',{class:'gh'},h('h3',null,...mark(g.name,q)),
-      bads?h('span',{class:'pill',style:'font-size:11px;letter-spacing:.2em;color:var(--terra-d);font-weight:500'},`踩雷 ${bads} 次`):h('span',{class:'pill',style:'font-size:11px;letter-spacing:.2em;color:#6B5420;border-color:#6B5420;font-weight:500'},a>=4?'可再訪':'無雷')),
+      bads?h('span',{class:'pill',style:'font-size:11px;letter-spacing:.2em;color:var(--terra-d);font-weight:500'},`踩雷 ${bads} 次`):h('span',{class:'pill',style:'font-size:11px;letter-spacing:.2em;color:#6B5420;border-color:#6B5420;font-weight:500'},a>=4?'可再訪':'尚可')),
     h('div',{class:'addr',style:'margin-top:-8px'},info?info+'　':'',mapLink(g.name,ae.address)),
     h('div',{class:'score'},h('div',{class:'n'},h('b',null,a.toFixed(1)),h('small',null,'/ 5')),h('div',{class:'vr'}),
       h('div',{class:'meta'},`吃過 ${n} 次（內用 ${d}・外送 ${n-d}）`,h('br'),`最近 ${last}`),
@@ -885,7 +889,7 @@ function showDate(){const d=$('f-date');$('date-txt').textContent=fmtDate(d.valu
 function syncPortion(){$('pbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===$('f-portion').value)))}
 function syncVerdict(){
   const its=[...$('dl').children].map(r=>({n:r.querySelector('.dn').value.trim(),v:+r.dataset.rating||3})).filter(x=>x.n);
-  const lock=its.length>0&&its.reduce((a,x)=>a+x.v,0)/its.length<3;
+  const lock=its.length>0&&!its.some(x=>x.v>=4)&&its.reduce((a,x)=>a+x.v,0)/its.length<3;
   const g=$('f-v-good'),lb=g.closest('label');
   g.disabled=lock;lb.classList.toggle('dis',lock);$('vhint').hidden=!lock;
   if(lock&&g.checked)$('f-v-ok').checked=true;
@@ -968,7 +972,7 @@ $('form').onsubmit=async ev=>{
   if(!d.date)return $('err').textContent='請選日期。';
   if(!sb||!user)return $('err').textContent='請先登入。';
   if(!d.total)d.total=d.items.reduce((a,i)=>a+i.price,0);
-  const a=d.items.length?d.items.reduce((x,i)=>x+i.rating,0)/d.items.length:3;
+  const a=dishScore(d.items)??3;
   const id=d.id||(Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   let rating=Math.max(1,Math.min(5,Math.round(a)));if(d.verdict==='bad')rating=Math.min(rating,2);
   const oldPhoto=editing&&editing.photo||null;
