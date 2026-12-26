@@ -71,16 +71,33 @@ h2{margin:0;font:500 34px/1.3 var(--serif);letter-spacing:.12em}
 .keep-col p{margin:0;font-size:13px;line-height:1.9;color:#4A3A1A}
 .log{padding-top:80px;padding-bottom:40px}
 .log-h{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:28px}
-.facets{display:flex;flex-direction:column;gap:14px;margin-bottom:48px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.frow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.fl{width:44px;flex:none;font-size:12px;letter-spacing:.16em;color:var(--mute)}
+.fwrap{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.2,.7,.2,1)}
+.fwrap.open{grid-template-rows:1fr}
+.fwrap>.facets{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s .34s}
+.fwrap.open>.facets{visibility:visible;transition-delay:0s}
+.fwrap.ov>.facets{overflow:visible}
+.fpad{display:flex;gap:22px 26px;flex-wrap:wrap;align-items:flex-end;padding:0 0 30px}
+.fx{margin-left:auto;font-size:12px;letter-spacing:.14em;color:var(--mute)}
+.tcar{display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border-right:1.2px solid currentColor;border-bottom:1.2px solid currentColor;transform:rotate(45deg);transition:transform .3s;vertical-align:middle}
+.tcar.up{transform:translateY(3px) rotate(225deg)}
+.fg{display:flex;flex-direction:column;gap:4px;flex:1 1 120px;min-width:120px;max-width:230px}
+.fg>span{font-size:11px;letter-spacing:.2em;color:#8A7F70}
+.fg .facet{padding:6px 22px 6px 2px;font-size:14px;letter-spacing:.06em}
 .fchip{height:30px;padding:0 13px;border:1px solid #D9D0C1;border-radius:99px;background:none;font:400 13px var(--sans);letter-spacing:.06em;color:#5C5145;cursor:pointer;white-space:nowrap;transition:all .2s}
 .fchip:hover{border-color:#231C16}
 .fchip[aria-pressed=true]{background:#231C16;border-color:#231C16;color:#FAF6EE}
-.fin{border:0;border-bottom:1px solid var(--ink);background:none;border-radius:0;padding:4px 2px;font:400 13px var(--sans);letter-spacing:.06em;color:var(--ink);min-width:150px;flex:1;max-width:260px;outline:0}
-.fin::placeholder{color:#ABA092}
-.fsum{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.14em;color:var(--mute)}
+.fin{border:0;border-bottom:1px solid var(--ink);background:none;border-radius:0;padding:6px 2px;font:400 14px var(--sans);letter-spacing:.06em;color:var(--ink);width:100%;outline:0}
+.fin::placeholder{color:#8A7F70}
+.fcb{position:relative}
+.fcb .dd-p{max-height:300px}
+.fcb .dd-p button{padding:9px 16px}
+.fcb .cnt{margin-left:auto;font-size:12px;color:#9A8E7F}
+.fcb .dd-p button.z{color:#9A8E7F}
+.fcb .dd-p svg{width:18px;height:18px}
+.fsum{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.14em;color:var(--mute);margin-bottom:40px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.fsum[hidden]{display:none}
 .fsum b{font-weight:500;color:var(--ink)}
+.ll .n{display:inline-block;min-width:16px;height:16px;line-height:16px;margin-left:6px;border-radius:99px;background:var(--terra-d);color:var(--cream);font-size:10px;letter-spacing:0;text-align:center;font-weight:500;vertical-align:1px}
 .dnt{flex-basis:100%;display:flex;align-items:flex-start;gap:6px;margin:1px 0 4px;font-size:13px;line-height:1.7;color:var(--mute)}
 .dnt .bub{flex:none;line-height:0;margin-top:5px;color:#9A8E7F}
 .dnt .bub svg{width:13px;height:13px;display:block}
@@ -422,7 +439,8 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
     <h2>最近的食記</h2>
     <div class="filters" id="filters"></div>
   </div>
-  <div class="facets" id="facets" hidden></div>
+  <div class="fwrap" id="fwrap"><div class="facets" id="facets"></div></div>
+  <div class="fsum" id="fsum" hidden><span id="fcount"></span><button class="ll" id="fclr" type="button">清除全部篩選</button></div>
   <div class="cols" id="cols"></div>
 </section>
 
@@ -547,7 +565,7 @@ const mapLink=(n,a)=>h('a',{class:'ll',href:mapUrl(n,a),target:'_blank',rel:'noo
 const TINT={good:['#F3E4C8','#6B5420'],ok:['#EAE2D3','#5A534B'],bad:['#F0DAD1','#7A3A28']};
 
 let entries=[],sb=null,user=null,loaded=false,loadErr=false;
-let modeFilter='all',verdictFilter='all',starFilter='',has5=false,listQ='',cityFilter='',addrQ='',cuisineSet=new Set();
+let modeFilter='all',verdictFilter='all',starFilter='',has5=false,listQ='',cityFilter='',addrQ='',cuisineFilter='',facetOpen=false;
 let modal={open:false,mode:'result',q:'',ask:''};
 let editing=null,formPhoto=null,formFile=null,lastFocus=null;
 
@@ -582,33 +600,67 @@ function renderKeep(){
   };
   $('keep-cols').replaceChildren(col('01','想再吃','good','還沒有想再吃的店。'),col('02','踩雷','bad','還沒有踩雷，運氣不錯。'),col('03','再看看','ok','還沒有標成普通的店。'));
 }
+const advCount=()=>[starFilter||has5,cuisineFilter,cityFilter,addrQ].filter(Boolean).length;
 function renderFilters(){
   const b=(label,on,fn)=>h('button',{class:'ll',type:'button','aria-pressed':String(on),onclick:fn},label);
-  const V=(k,l)=>b(l,verdictFilter===k,()=>{verdictFilter=k;renderFilters();renderLog()});
+  const V=(k,l)=>{
+    const on=verdictFilter===k,n=advCount();
+    const x=b(l,on,()=>{
+      if(verdictFilter===k){facetOpen=!facetOpen;renderFilters();setFacets();return}
+      verdictFilter=k;renderFilters();renderLog()});
+    if(on){x.setAttribute('aria-expanded',String(facetOpen));x.title=facetOpen?'收起進階篩選':'再點一次展開進階篩選';
+      x.append(h('span',{class:'tcar'+(facetOpen?' up':''),'aria-hidden':'true'}),...(n?[h('span',{class:'n'},String(n))]:[]))}
+    return x};
   const M=(k,l)=>b(l,modeFilter===k,()=>{modeFilter=modeFilter===k?'all':k;renderFilters();renderLog()});
   $('filters').replaceChildren(...[V('all','全部'),V('good','想再吃'),V('ok','普通'),V('bad','踩雷'),M('dine','內用'),M('delivery','外送'),
     listQ?h('button',{class:'ll',type:'button',onclick:()=>{listQ='';renderFilters();renderLog()}},`搜尋「${listQ}」 ×`):null].filter(Boolean));
 }
-const filtering=()=>verdictFilter!=='all'||modeFilter!=='all'||starFilter||has5||listQ||cityFilter||addrQ||cuisineSet.size;
-function clearFilters(){verdictFilter='all';modeFilter='all';starFilter='';has5=false;listQ='';cityFilter='';addrQ='';cuisineSet.clear();renderFilters();renderFacets();renderLog()}
+function setFacets(){
+  const w=$('fwrap');if(!entries.length){w.classList.remove('open','ov');return}
+  if(facetOpen){w.classList.add('open');clearTimeout(w._t);w._t=setTimeout(()=>w.classList.add('ov'),360)}
+  else{clearTimeout(w._t);w.classList.remove('ov');w.classList.remove('open')}
+  renderLog();
+}
+function setFacetsQuiet(){const w=$('fwrap');if(!entries.length){w.classList.remove('open','ov');return}w.classList.toggle('open',facetOpen);w.classList.toggle('ov',facetOpen)}
+function clearAdv(){starFilter='';has5=false;cityFilter='';addrQ='';cuisineFilter='';renderFilters();renderFacets();renderLog()}
+const filtering=()=>verdictFilter!=='all'||modeFilter!=='all'||listQ||advCount();
+function clearFilters(){verdictFilter='all';modeFilter='all';starFilter='';has5=false;listQ='';cityFilter='';addrQ='';cuisineFilter='';renderFilters();renderFacets();renderLog()}
+function cuisineCombo(){
+  const wrap=h('div',{class:'fcb'}),inp=h('input',{class:'fin',type:'text',placeholder:'全部料理',value:cuisineFilter,role:'combobox','aria-label':'料理分類','aria-expanded':'false',autocomplete:'off'}),pan=h('div',{class:'dd-p',role:'listbox',hidden:true});
+  let list=[],idx=0,q='';
+  const cnt=c=>entries.filter(e=>e.cuisine===c).length;
+  const draw=()=>{
+    const m=fuzzyCats(q,CUISINES),rows=[...(q?[]:[null]),...m];list=rows;idx=Math.max(0,Math.min(idx,rows.length-1));
+    pan.replaceChildren(...(rows.length?rows.map((c,i)=>{
+      const n=c?cnt(c):entries.length,o=h('button',{type:'button',role:'option',class:n?'':'z','aria-selected':String(i===idx),onmousedown:e=>e.preventDefault(),onclick:()=>pick(c||'')},h('span'),c||'全部料理',h('span',{class:'cnt'},String(n)));
+      o.firstChild.innerHTML=c?icon(c):'';return o}):[h('div',{class:'dd-none'},'沒有符合的分類')]));
+    pan.hidden=false;inp.setAttribute('aria-expanded','true');pan.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'});
+  };
+  const close=()=>{pan.hidden=true;inp.setAttribute('aria-expanded','false');q='';inp.value=cuisineFilter};
+  const pick=c=>{cuisineFilter=c;close();inp.blur();renderLog()};
+  inp.onfocus=()=>{q='';idx=0;draw();inp.select()};
+  inp.oninput=()=>{q=inp.value;idx=0;draw()};
+  inp.onkeydown=e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(pan.hidden){draw();return}idx=Math.max(0,Math.min(list.length-1,idx+(e.key==='ArrowDown'?1:-1)));draw()}
+    else if(e.key==='Enter'){e.preventDefault();if(!pan.hidden&&list.length)pick(list[idx]||'')}
+    else if(e.key==='Escape'){close();inp.blur()}
+    else if(e.key==='Tab'){close()}};
+  inp.onblur=()=>setTimeout(()=>{if(!pan.hidden)close()},120);
+  wrap.append(inp,pan);return wrap;
+}
 function renderFacets(){
-  const cities=CITIES.filter(c=>entries.some(e=>e.city===c)),cus=[...new Set(entries.map(e=>e.cuisine).filter(Boolean))];
-  const box=$('facets');box.hidden=!entries.length;
-  const chip=(label,on,fn)=>h('button',{class:'fchip',type:'button','aria-pressed':String(on),onclick:fn});
-  const mk=(label,on,fn)=>{const c=chip(label,on,fn);c.textContent=label;return c};
-  const stars=[['5','5 星'],['4+','4 星以上'],['3-','3 星以下']].map(([k,l])=>mk(l,starFilter===k,()=>{starFilter=starFilter===k?'':k;renderFacets();renderLog()}));
-  stars.push(mk('有 5 星品項',has5,()=>{has5=!has5;renderFacets();renderLog()}));
-  const cuChips=cus.map(c=>mk(c,cuisineSet.has(c),()=>{cuisineSet.has(c)?cuisineSet.delete(c):cuisineSet.add(c);renderFacets();renderLog()}));
+  const cities=CITIES.filter(c=>entries.some(e=>e.city===c));
+  const box=$('facets');
+  const g=(label,ctl)=>h('label',{class:'fg'},h('span',null,label),ctl);
+  const cur=has5?'h5':starFilter,so=(v,l)=>h('option',{value:v,selected:v===cur},l);
+  const ss=h('select',{class:'facet','aria-label':'星級'},so('','不限星級'),h('optgroup',{label:'依整體平均'},so('5','5 星'),so('4+','4 星以上'),so('3+','3 星以上'),so('2+','2 星以上'),so('3-','3 星以下')),h('optgroup',{label:'依單一品項'},so('h5','有 5 星品項')));
+  ss.onchange=()=>{has5=ss.value==='h5';starFilter=has5?'':ss.value;renderLog()};
   const sel=h('select',{class:'facet','aria-label':'縣市'},h('option',{value:''},'全部縣市'),...cities.map(o=>h('option',{value:o,selected:o===cityFilter},o)));
   sel.onchange=()=>{cityFilter=sel.value;renderLog()};
-  const ai=h('input',{class:'fin',type:'text',placeholder:'地址關鍵字',value:addrQ,'aria-label':'地址關鍵字'});
+  const ai=h('input',{class:'fin',type:'text',placeholder:'如 信義路',value:addrQ,'aria-label':'地址關鍵字'});
   ai.oninput=()=>{addrQ=ai.value;renderLog()};
-  const clr=h('button',{class:'ll',type:'button',id:'fclr',onclick:clearFilters},'清除篩選');
-  box.replaceChildren(
-    h('div',{class:'frow'},h('span',{class:'fl'},'星級'),...stars),
-    ...(cus.length?[h('div',{class:'frow'},h('span',{class:'fl'},'料理'),...cuChips)]:[]),
-    h('div',{class:'frow'},h('span',{class:'fl'},'地區'),...(cities.length?[sel]:[]),ai),
-    h('div',{class:'fsum'},h('span',{id:'fcount'}),clr));
+  const cx=h('button',{class:'ll fx',type:'button',onclick:clearAdv},'清除進階篩選');
+  box.replaceChildren(h('div',{class:'fpad'},g('星級',ss),h('div',{class:'fg'},h('span',null,'料理'),cuisineCombo()),g('縣市',sel),g('地址',ai),cx));
 }
 const starsEl=n=>h('span',{class:'st',role:'img','aria-label':n+' 星'},h('b',{class:'on'},'★'.repeat(n)),h('b',{class:'off'},'★'.repeat(5-n)));
 const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?` ${i.note}`:null,i.rating>=5?h('em',{class:'rv'},'期待回訪'):null]);
@@ -644,18 +696,21 @@ function renderLog(){
   if(msg){cols.replaceChildren(h('div',{class:'empty'},msg));return}
   const sc=e=>score(e),aq=key(addrQ);
   const list=sorted().filter(e=>(modeFilter==='all'||e.mode===modeFilter)&&(verdictFilter==='all'||e.verdict===verdictFilter)
-    &&(!starFilter||(starFilter==='5'?sc(e)>=4.75:starFilter==='4+'?sc(e)>=4:sc(e)<=3))
+    &&(!starFilter||(starFilter==='5'?sc(e)>=4.75:starFilter==='4+'?sc(e)>=4:starFilter==='3+'?sc(e)>=3:starFilter==='2+'?sc(e)>=2:sc(e)<=3))
     &&(!has5||(e.items||[]).some(i=>i.rating>=5))&&(!listQ||hit(e,listQ))&&(!cityFilter||e.city===cityFilter)
-    &&(!cuisineSet.size||cuisineSet.has(e.cuisine))&&(!aq||key((e.address||'')+(e.city||'')+(e.district||'')).includes(aq)));
+    &&(!cuisineFilter||e.cuisine===cuisineFilter)&&(!aq||key((e.address||'')+(e.city||'')+(e.district||'')).includes(aq)));
   const fc=$('fcount');if(fc){fc.replaceChildren('共 ',h('b',null,list.length),' 筆')}
   const fk=$('fclr');if(fk)fk.hidden=!filtering();
+  $('fsum').hidden=!entries.length||!filtering();
+  renderFilters();
   if(!list.length){cols.replaceChildren(h('div',{class:'empty'},!loaded?'讀取中…':entries.length?'沒有符合條件的紀錄。':'還沒有紀錄。吃完一餐後按右上角「寫一筆」。'));return}
   const L=h('div',{class:'col'}),R=h('div',{class:'col r'});
   list.forEach((e,i)=>(i%2?R:L).append(card(e)));
   cols.replaceChildren(L,...(list.length>1?[R]:[]));
   $('venue-list').replaceChildren(...[...new Set(entries.map(e=>e.venue))].map(v=>h('option',{value:v})));
 }
-function renderAll(){renderHero();renderKeep();renderFilters();renderFacets();renderLog();if(modal.open&&modal.mode==='result')renderModal(true)}
+$('fclr').onclick=clearFilters;
+function renderAll(){renderHero();renderKeep();renderFilters();renderFacets();setFacetsQuiet();renderLog();if(modal.open&&modal.mode==='result')renderModal(true)}
 
 /* ---------- popup ---------- */
 function lock(on){document.body.style.overflow=on?'hidden':''}
@@ -739,6 +794,9 @@ let ddQ='',ddIdx=0,ddList=[];
 const nrm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
 function ddMatch(q){
   const base=cuisineVal&&!CUISINES.includes(cuisineVal)?[...CUISINES,cuisineVal]:CUISINES.slice();
+  return fuzzyCats(q,base);
+}
+function fuzzyCats(q,base){
   q=nrm(q);if(!q)return base;
   const sub=(hay,x)=>{let k=0;for(const ch of hay){if(ch===x[k])k++;if(k===x.length)return true}return false};
   return base.map((c,i)=>{const lab=nrm(c),hay=lab+nrm(KEYS[c]);return{c,i,sc:lab.includes(q)?3:hay.includes(q)?2:sub(hay,q)?1:0}}).filter(x=>x.sc).sort((a,b)=>b.sc-a.sc||a.i-b.i).map(x=>x.c);
