@@ -520,7 +520,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
       <div><button class="ll" type="button" id="add-dish" style="font-size:12px;letter-spacing:.12em;color:#5C5145">＋ 加一個品項</button></div>
     </section>
     <div class="row">
-      <div class="f"><label for="f-total">總花費（含運費、服務費）</label><div class="nt"><span>NT$</span><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="0"></div><div id="svc-wrap" style="margin-top:12px"><button type="button" class="chip" id="svc" aria-pressed="false" style="height:30px;font-size:12px">酌收服務費 10%</button></div></div>
+      <div class="f"><label for="f-total">總花費（含運費、服務費）</label><div class="nt"><span>NT$</span><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="0"></div><div id="svc-wrap" style="margin-top:12px"><button type="button" class="chip" id="svc" aria-pressed="false" style="height:30px;font-size:12px">酌收服務費 10%</button></div><div class="geo" id="thint">套餐可直接填總金額；清空則恢復依品項加總</div></div>
       <div class="f"><span class="l">份量</span><div class="pbs" id="pbs" role="group" aria-label="份量"><button type="button" data-v="少">偏少</button><button type="button" data-v="剛好">剛好</button><button type="button" data-v="多">偏多</button></div><input type="hidden" id="f-portion" value="剛好"></div>
     </div>
     <div class="f"><label for="f-next">下次推薦點</label><input type="text" id="f-next" maxlength="80" autocomplete="off"></div>
@@ -851,16 +851,16 @@ function renderChips(){
 let svcOn=false,totalManual=false,filling=false;
 const dishSum=()=>[...$('dl').children].reduce((a,r)=>a+(+r.querySelector('.pi').value||0),0);
 const calcTotal=(sum,svc)=>svc?Math.round(sum*1.1):sum;
-function autoTotal(){if(filling||(isDelivery&&totalManual))return;const v=calcTotal(dishSum(),svcOn);$('f-total').value=v||''}
+function autoTotal(){if(filling||totalManual)return;const v=calcTotal(dishSum(),svcOn);$('f-total').value=v||''}
 function setSvc(on,adjust){
   if(on===svcOn)return;svcOn=on;$('svc').setAttribute('aria-pressed',String(on));
   if(filling)return;
-  if(isDelivery&&totalManual){if(adjust!==false){const t=+$('f-total').value||0;if(t)$('f-total').value=on?Math.round(t*1.1):Math.round(t/1.1)}}
+  if(totalManual){if(adjust!==false){const t=+$('f-total').value||0;if(t)$('f-total').value=on?Math.round(t*1.1):Math.round(t/1.1)}}
   else autoTotal();
 }
 $('svc').onclick=()=>setSvc(!svcOn);
-$('f-total').addEventListener('input',e=>{if(e.isTrusted)totalManual=$('f-total').value!==''});
-function setMode(v){$('svc-wrap').hidden=!!v;if(v&&svcOn&&!filling)setSvc(false);isDelivery=!!v;$('f-total').readOnly=!v;$('f-total').closest('.f').querySelector('label').textContent=v?'總花費（含運費）':'總花費（依品項自動加總）';if(!v&&!filling){totalManual=false;autoTotal()}$('mode-sw').setAttribute('aria-checked',String(isDelivery));$('plat-wrap').hidden=!isDelivery}
+$('f-total').addEventListener('input',e=>{if(!e.isTrusted)return;totalManual=$('f-total').value!=='';if(!totalManual)autoTotal()});
+function setMode(v){$('svc-wrap').hidden=!!v;if(v&&svcOn&&!filling)setSvc(false);isDelivery=!!v;$('f-total').closest('.f').querySelector('label').textContent=v?'總花費（含運費）':'總花費';$('f-total').placeholder='依品項加總';if(!v&&!filling)autoTotal();$('mode-sw').setAttribute('aria-checked',String(isDelivery));$('plat-wrap').hidden=!isDelivery}
 const KEYS={'台式':'滷肉飯 便當 台菜 熱炒 快炒','台式小吃':'小吃 夜市 鹽酥雞 蚵仔煎 滷味 肉圓 雞排','中式':'中菜 小籠包 餃子 麵店 炒飯 川菜 湘菜','日式':'拉麵 壽司 丼飯 居酒屋 定食 日本 烏龍麵 炸物 和食','韓式':'韓國 石鍋 拌飯 炸雞 部隊鍋 韓國烤肉','港式':'茶餐廳 燒臘 港點 蝦餃 叉燒 腸粉','泰式':'泰國 酸辣 打拋 冬蔭功 綠咖哩','越式':'越南 河粉 法國麵包 春捲','義式':'義大利 披薩 pizza 義大利麵 燉飯 pasta','美式 / 速食':'美式 速食 漢堡 薯條 burger 麥當勞 肯德基','早午餐':'brunch 蛋餅 三明治 吐司 歐姆蛋 鬆餅','火鍋':'麻辣鍋 涮涮鍋 鍋物 壽喜燒 鴛鴦','燒烤':'燒肉 烤肉 串燒 烤串 bbq 炭烤','素食':'蔬食 素 齋 vegan','咖啡廳':'咖啡 cafe coffee 拿鐵 手沖','飲料':'手搖 珍奶 珍珠奶茶 奶茶 果汁 茶 特調 飲品','甜點':'蛋糕 千層 布丁 冰品 冰淇淋 甜品 可麗餅 豆花 烘焙'};
 let ddQ='',ddIdx=0,ddList=[];
 const nrm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
@@ -902,6 +902,7 @@ function syncPhoto(){
 function fillForm(d){
   filling=true;
   $('ftitle').textContent=d.id?'編輯紀錄':'寫一筆';
+  $('save').textContent=d.id?'儲存變更':'收錄這筆食記';
   $('f-venue').value=d.venue||'';$('f-address').value=d.address||'';
   cuisineVal=d.cuisine||'';renderDD();toggleDD(false);
   setMode(d.mode==='delivery');
@@ -911,8 +912,7 @@ function fillForm(d){
   $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';$('f-next').value=d.nextPick||'';
   $('dl').replaceChildren(...((d.items&&d.items.length?d.items:[{}]).map(dishRow)));
   svcOn=!!d.serviceFee&&d.mode!=='delivery';$('svc').setAttribute('aria-pressed',String(svcOn));$('svc-wrap').hidden=d.mode==='delivery';
-  totalManual=d.mode==='delivery'&&!!d.total&&d.total!==calcTotal(dishSum(),svcOn);
-  if(d.mode!=='delivery'&&(d.items||[]).length)$('f-total').value=calcTotal(dishSum(),svcOn)||'';
+  totalManual=!!d.total&&d.total!==calcTotal(dishSum(),svcOn);
   $('err').textContent='';syncPhoto();syncMap();updateGeo();syncVerdict();syncVH();filling=false;
 }
 function readForm(){
