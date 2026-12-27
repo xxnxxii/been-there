@@ -97,6 +97,15 @@ h2{margin:0;font:500 34px/1.3 var(--serif);letter-spacing:.12em}
 .fsum{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.14em;color:var(--mute);margin-bottom:40px;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .fsum[hidden]{display:none}
 .fsum b{font-weight:500;color:var(--ink)}
+.npc{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}
+.npc:empty{display:none}
+.npb{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border:1px solid #D9D0C1;border-radius:99px;background:none;font:400 14px var(--sans);letter-spacing:.04em;color:#5C5145;cursor:pointer;transition:all .2s}
+.npb:hover{border-color:#231C16;color:#231C16}
+.npb .s{font-size:11px;color:#E2A21B;letter-spacing:0}
+.npb .o{font-size:10px;color:#9A8E7F;letter-spacing:.08em}
+.npb[aria-pressed=true]{background:#231C16;border-color:#231C16;color:#FAF6EE}
+.npb[aria-pressed=true] .s{color:#F0C45A}.npb[aria-pressed=true] .o{color:#CBBFA9}
+#np-more{margin:0 0 8px;align-self:flex-start;font-size:12px}
 .ll .n{display:inline-block;min-width:16px;height:16px;line-height:16px;margin-left:6px;border-radius:99px;background:var(--terra-d);color:var(--cream);font-size:10px;letter-spacing:0;text-align:center;font-weight:500;vertical-align:1px}
 .ovr.nxl b{color:#6B5420}
 .vw{margin-top:-4px}
@@ -523,7 +532,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
       <div class="f"><label for="f-total">總花費（含運費、服務費）</label><div class="nt"><span>NT$</span><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="0"></div><div id="svc-wrap" style="margin-top:12px"><button type="button" class="chip" id="svc" aria-pressed="false" style="height:30px;font-size:12px">酌收服務費 10%</button></div><div class="geo" id="thint">套餐可直接填總金額；清空則恢復依品項加總</div></div>
       <div class="f"><span class="l">份量</span><div class="pbs" id="pbs" role="group" aria-label="份量"><button type="button" data-v="少">偏少</button><button type="button" data-v="剛好">剛好</button><button type="button" data-v="多">偏多</button></div><input type="hidden" id="f-portion" value="剛好"></div>
     </div>
-    <div class="f"><label for="f-next">下次推薦點</label><input type="text" id="f-next" maxlength="80" autocomplete="off"></div>
+    <div class="f"><span class="l">下次推薦點</span><div class="npc" id="np-chips" role="group" aria-label="選擇下次推薦點"></div><button type="button" class="ll" id="np-more" hidden></button><input type="text" id="f-next" maxlength="80" autocomplete="off" placeholder="或自己補充" aria-label="下次推薦點補充"></div>
     <div class="f"><span class="l">整體結論</span>
       <div class="vseg" role="radiogroup" aria-label="整體結論">
         <label><input type="radio" name="verdict" id="f-v-good" value="good"><span>想再吃</span></label>
@@ -887,12 +896,37 @@ function toggleDD(on){if(on){ddQ='';ddIdx=0;drawDD()}else closeDD()}
 const fmtDate=v=>v?v.replace(/-/g,' / '):'';
 function showDate(){const d=$('f-date');$('date-txt').textContent=fmtDate(d.value)||'選擇日期';d.hidden=true;$('date-btn').hidden=false}
 function syncPortion(){$('pbs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===$('f-portion').value)))}
+let npSel=new Set(),npAll=false,npPending=null;
+function npCands(){
+  const m=new Map(),k=x=>key(x);
+  [...$('dl').children].forEach(r=>{const n=r.querySelector('.dn').value.trim();if(n&&!m.has(k(n)))m.set(k(n),{n,v:+r.dataset.rating||3,old:false})});
+  const v=$('f-venue').value.trim();
+  if(v)entries.filter(x=>key(x.venue)===key(v)&&x.id!==editing?.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(x=>(x.items||[]).forEach(i=>{if(i.name&&!m.has(k(i.name)))m.set(k(i.name),{n:i.name,v:i.rating||3,old:true})}));
+  return [...m.values()].sort((a,b)=>b.v-a.v);
+}
+function renderNP(){
+  const all=npCands();
+  if(npPending!==null){
+    const rest=[];npSel=new Set();
+    npPending.split(/[、,，]/).map(t=>t.trim()).filter(Boolean).forEach(t=>{const c=all.find(c=>key(c.n)===key(t));c?npSel.add(c.n):rest.push(t)});
+    $('f-next').value=rest.join('、');npPending=null}
+  const names=new Set(all.map(c=>c.n));npSel=new Set([...npSel].filter(n=>names.has(n)));
+  const shown=all.filter(c=>npAll||c.v>=4||npSel.has(c.n)),hid=all.length-shown.length;
+  $('np-chips').replaceChildren(...shown.map(c=>{
+    const b=h('button',{class:'npb',type:'button','aria-pressed':String(npSel.has(c.n))},h('span',null,c.n),h('span',{class:'s'},'★'+c.v),...(c.old?[h('span',{class:'o'},'上次')]:[]));
+    b.onclick=()=>{npSel.has(c.n)?npSel.delete(c.n):npSel.add(c.n);renderNP()};return b}));
+  const mb=$('np-more');mb.hidden=!(hid>0||(npAll&&all.some(c=>c.v<4)));
+  mb.textContent=npAll?'只顯示 4 星以上 ▴':`顯示全部（${hid} 道較低分） ▾`;
+}
+$('np-more').onclick=()=>{npAll=!npAll;renderNP()};
+function readNext(){const names=npCands().filter(c=>npSel.has(c.n)).map(c=>c.n),x=$('f-next').value.trim();return [...names,...(x?[x]:[])].join('、')}
 function syncVerdict(){
   const its=[...$('dl').children].map(r=>({n:r.querySelector('.dn').value.trim(),v:+r.dataset.rating||3})).filter(x=>x.n);
   const lock=its.length>0&&!its.some(x=>x.v>=4)&&its.reduce((a,x)=>a+x.v,0)/its.length<3;
   const g=$('f-v-good'),lb=g.closest('label');
   g.disabled=lock;lb.classList.toggle('dis',lock);$('vhint').hidden=!lock;
   if(lock&&g.checked)$('f-v-ok').checked=true;
+  renderNP();
 }
 function updateGeo(){const g=geo($('f-address').value);$('geo').replaceChildren(...(g.city?['判斷為　',h('b',null,g.city+(g.district?' '+g.district:''))]:[$('f-address').value.trim()?'未判斷出縣市，請從縣市開始填寫':'填寫地址後會自動判斷縣市與行政區']))}
 function syncPhoto(){
@@ -909,7 +943,7 @@ function fillForm(d){
   platChoice=PLATS.includes(d.platform)?d.platform:(d.platform?'其他':'');renderChips();if(platChoice==='其他')$('f-platform').value=d.platform;
   $('f-date').value=d.date||today();showDate();
   $('f-total').value=d.total||'';$('f-portion').value=d.portion||'剛好';syncPortion();
-  $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';$('f-next').value=d.nextPick||'';
+  $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';$('f-next').value='';npPending=d.nextPick||'';npAll=false;npSel=new Set();
   $('dl').replaceChildren(...((d.items&&d.items.length?d.items:[{}]).map(dishRow)));
   svcOn=!!d.serviceFee&&d.mode!=='delivery';$('svc').setAttribute('aria-pressed',String(svcOn));$('svc-wrap').hidden=d.mode==='delivery';
   totalManual=!!d.total&&d.total!==calcTotal(dishSum(),svcOn);
@@ -921,7 +955,7 @@ function readForm(){
   const platform=mode==='delivery'?(platChoice==='其他'?$('f-platform').value.trim():platChoice):'';
   return{id:editing?.id||null,venue:$('f-venue').value.trim(),address:$('f-address').value.trim(),city:g.city,district:g.district,cuisine:cuisineVal,mode,platform,
     date:$('f-date').value,total:+$('f-total').value||0,portion:$('f-portion').value,
-    verdict:document.querySelector('input[name=verdict]:checked')?.value||'ok',items,note:$('f-note').value.trim(),nextPick:$('f-next').value.trim(),serviceFee:!isDelivery&&svcOn};
+    verdict:document.querySelector('input[name=verdict]:checked')?.value||'ok',items,note:$('f-note').value.trim(),nextPick:readNext(),serviceFee:!isDelivery&&svcOn};
 }
 function openForm(e,venue){
   if(!user){openLogin();return}
@@ -945,7 +979,7 @@ function syncVH(){
   const nx=l.find(x=>x.nextPick);
   box.textContent=`來過 ${l.length} 次・上次 ${md(l[0].date)} ★ ${score(l[0]).toFixed(1)}`+(nx?`・下次點：${nx.nextPick}`:'');box.hidden=false;
 }
-$('f-venue').addEventListener('input',syncVH);$('f-venue').addEventListener('change',syncVH);
+$('f-venue').addEventListener('input',()=>{syncVH();renderNP()});$('f-venue').addEventListener('change',()=>{syncVH();renderNP()});
 $('f-address').addEventListener('input',()=>{syncMap();updateGeo()});
 $('add').onclick=()=>openForm(null);
 $('fx').onclick=closeForm;$('cancel').onclick=closeForm;
