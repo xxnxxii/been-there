@@ -348,6 +348,29 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
 .ds .dl{gap:16px}
 .dr{display:block;padding-bottom:12px;border-bottom:1px dotted #DDD3C3}
 .dr1{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.addrow{display:flex;gap:10px;flex-wrap:wrap}
+.setb{padding:4px 14px 10px;border:1px solid #DDD3C3;border-radius:12px;background:rgba(255,255,255,.35)}
+.seth{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #DDD3C3}
+.stag{flex:none;font-size:11px;letter-spacing:.2em;color:#6B5420;background:#F3E4C8;border-radius:99px;padding:2px 10px;font-weight:500}
+.sn{flex:1;min-width:0;border:0;background:transparent;padding:4px 0;font:400 14.5px var(--sans);color:#231C16;outline:none;letter-spacing:.02em}
+.sn::placeholder,.spi::placeholder{color:#ABA092}
+.seth .pw{display:flex;align-items:baseline;gap:4px;width:84px;flex:none}
+.seth .cur{font-size:11px;color:#9A8E7F}
+.spi{width:100%;border:0;background:transparent;padding:4px 0;font:400 14px var(--serif);color:#231C16;outline:none}
+.sbody{display:flex;flex-direction:column;gap:12px;padding-top:12px}
+.setb .dr:last-child{border-bottom:0;padding-bottom:0}
+.setb .dr .dn{min-width:70px}
+.setb .dr1{gap:8px 12px;flex-wrap:nowrap}
+.sadd{font-size:12px;letter-spacing:.12em;color:#5C5145;margin-top:10px}
+.itv{display:flex;flex-direction:column;gap:12px}
+.setg .seth2{display:flex;gap:10px;align-items:baseline;font-size:13px;color:var(--ink);margin:0 0 8px}
+.setg .seth2 .sp{margin-left:auto;color:var(--mute)}
+.setg .dishes{padding-left:12px;border-left:1px solid var(--line)}
+.setlab{font-size:12px;letter-spacing:.2em;color:var(--mute)}
+.bkd{margin-top:10px;padding:10px 0 2px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--mute)}
+.bk{display:flex;justify-content:space-between;gap:12px}
+.bk.t{margin-top:4px;padding-top:7px;border-top:1px solid var(--line);color:var(--ink);font-weight:500}
+.bkd[hidden]{display:none}
 .dr .dn{flex:1;min-width:140px;border:0;background:transparent;padding:4px 0;font:400 14.5px var(--sans);color:#231C16;letter-spacing:.02em}
 .dr .pw{display:flex;align-items:baseline;gap:4px;width:84px;flex:none}
 .dr .cur{font-size:11px;color:#9A8E7F}
@@ -526,7 +549,7 @@ img.media{display:block;object-fit:cover;padding:0;background:var(--sand)}
     <section class="ds">
       <div class="sh"><h2>餐點與單項評分</h2><span>點選星等評分</span></div>
       <div class="dl" id="dl"></div>
-      <div><button class="ll" type="button" id="add-dish" style="font-size:12px;letter-spacing:.12em;color:#5C5145">＋ 加一個品項</button></div>
+      <div class="addrow"><button class="fchip" type="button" id="add-single">＋ 單點</button><button class="fchip" type="button" id="add-set">＋ 套餐</button></div>
     </section>
     <div class="row">
       <div class="f"><label for="f-total">總花費（含運費、服務費）</label><div class="nt"><span>NT$</span><input type="number" id="f-total" inputmode="numeric" min="0" placeholder="0"></div><div id="svc-wrap" style="margin-top:12px"><button type="button" class="chip" id="svc" aria-pressed="false" style="height:30px;font-size:12px">酌收服務費 10%</button></div><div class="geo" id="thint">套餐可直接填總金額；清空則恢復依品項加總</div></div>
@@ -707,12 +730,46 @@ function renderFacets(){
   box.replaceChildren(h('div',{class:'fpad'},g('星級',ss),h('div',{class:'fg'},h('span',null,'料理'),cuisineCombo()),g('縣市',sel),g('地址',ai),cx));
 }
 const starsEl=n=>h('span',{class:'st',role:'img','aria-label':n+' 星'},h('b',{class:'on'},'★'.repeat(n)),h('b',{class:'off'},'★'.repeat(5-n)));
-const dishNodes=items=>(items||[]).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?` ${i.note}`:null,i.rating>=5?recBadge():null]);
+const dishesOf=items=>(items||[]).filter(i=>i.type!=='set');
+const setsOf=items=>(items||[]).filter(i=>i.type==='set');
+const dishLi=i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.rating>=5?recBadge():null,i.note?noteLine(i.note):null);
+function itemsView(items){
+  const its=items||[],sets=setsOf(its),singles=its.filter(i=>i.type!=='set'&&!i.set);
+  if(!sets.length&&!singles.length)return null;
+  const out=[];
+  if(singles.length){if(sets.length)out.push(h('div',{class:'setlab'},'單點'));out.push(h('ul',{class:'dishes'},singles.map(dishLi)))}
+  sets.forEach(s=>{const ds=its.filter(i=>i.set===s.id);
+    out.push(h('div',{class:'setg'},h('div',{class:'seth2'},h('span',{class:'stag'},'套餐'),h('span',null,s.name||''),s.price?h('span',{class:'sp'},money(s.price)):null),ds.length?h('ul',{class:'dishes'},ds.map(dishLi)):null))});
+  return h('div',{class:'itv'},...out);
+}
+function breakdown(x){
+  const its=x.items||[],sets=setsOf(its).filter(s=>s.price>0),singles=its.filter(i=>i.type!=='set'&&!i.set&&i.price>0);
+  const sub=sets.reduce((a,s)=>a+s.price,0)+singles.reduce((a,i)=>a+i.price,0);
+  const rows=[],sg=n=>(n<0?'－':'')+money(Math.abs(n));
+  sets.forEach(s=>rows.push(['套餐'+(s.name?'　'+s.name:''),sg(s.price)]));
+  singles.forEach(i=>rows.push([i.name,sg(i.price)]));
+  if(sub>0){
+    if(rows.length>1)rows.push(['品項小計',sg(sub)]);
+    const fee=x.serviceFee?Math.round(sub*0.1):0;if(fee)rows.push(['服務費 10%',sg(fee)]);
+    const adj=Math.round(x.total||0)-sub-fee;if(adj)rows.push([x.mode==='delivery'?'運費／其他':'其他／手動調整',sg(adj)]);
+  }else rows.push(['品項未填價格','']);
+  const box=h('div',{class:'bkd',hidden:true});
+  rows.forEach(([a,b])=>box.append(h('div',{class:'bk'},h('span',null,a),h('span',null,b))));
+  box.append(h('div',{class:'bk t'},h('span',null,'合計'),h('span',null,money(x.total))));
+  return box;
+}
+function spendBlock(x,cls){
+  const base=`${money(x.total)}${x.serviceFee?'（含服務費）':''}・份量${x.portion}`,box=breakdown(x);
+  const b=h('button',{class:cls||'ll',type:'button','aria-expanded':'false',title:'看金額明細'},base+' ▾');
+  b.onclick=()=>{box.hidden=!box.hidden;b.setAttribute('aria-expanded',String(!box.hidden));b.textContent=base+(box.hidden?' ▾':' ▴')};
+  return [b,box];
+}
+const dishNodes=items=>dishesOf(items).flatMap((i,k)=>[k?'　':null,i.name,starsEl(i.rating),i.note?` ${i.note}`:null,i.rating>=5?recBadge():null]);
 const MEDAL='<svg viewBox="0 0 34 36" aria-hidden="true"><path d="M10 23l-3 10 7-3.5 3 3.5 2-10z" fill="#D9962A"/><path d="M22 23l3 10-7-3.5-3 3.5-2-10z" fill="#E8B13C"/><circle cx="16" cy="15" r="12.5" fill="url(#gF)" stroke="#B9801A" stroke-width="1.2"/><circle cx="16" cy="15" r="9.5" fill="url(#gI)" stroke="#C9922A" stroke-width=".9"/><path d="M16 8.6l1.9 4 4.3.6-3.1 3 .8 4.3-3.9-2.1-3.9 2.1.8-4.3-3.1-3 4.3-.6z" fill="#C98A1C"/><g clip-path="url(#mc)"><rect class="sw" x="0" y="0" width="14" height="34" fill="url(#gS)"/></g></svg>';
 function recBadge(){const e=h('span',{class:'mb',title:'推薦',style:`--d:${(-Math.random()*5).toFixed(2)}s`});e.innerHTML=MEDAL;e.append(h('span',null,'推薦'));return e}
 const nextLine=t=>h('div',{class:'ovr nxl'},h('b',null,'下次點：'),t);
 const VL={good:'想再吃',ok:'普通',bad:'踩雷'};
-function dishList(x){return (x.items||[]).length?h('ul',{class:'dishes'},x.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.rating>=5?recBadge():null,i.note?noteLine(i.note):null))):null}
+function dishList(x){return (x.items||[]).length?itemsView(x.items):null}
 function visitsEl(e){
   const all=visitsOf(e),n=all.length;if(n<2)return null;
   const nth=[...all].reverse().findIndex(x=>x.id===e.id)+1;
@@ -722,7 +779,7 @@ function visitsEl(e){
       row=h(cur?'div':'button',cur?{class:'vrow'}:{class:'vrow',type:'button','aria-expanded':'false'},h('span',null,md(x.date)),h('span',null,x.mode==='delivery'?'外送':'內用'),sum,h('span',{class:'vtag '+x.verdict},VL[x.verdict]||'普通'),cur?h('span'):h('span',{class:'vcar','aria-hidden':'true'}));
     const it=h('div',{class:'vi'},row);
     if(!cur){
-      const det=h('div',{class:'vdet',hidden:true},x.note?h('div',{class:'ovr'},h('b',null,'整體評價：'),x.note):null,x.nextPick?nextLine(x.nextPick):null,dishList(x),h('div',null,`${money(x.total)}${x.serviceFee?'（含服務費）':''}・份量${x.portion}`));
+      const det=h('div',{class:'vdet',hidden:true},x.note?h('div',{class:'ovr'},h('b',null,'整體評價：'),x.note):null,x.nextPick?nextLine(x.nextPick):null,dishList(x),h('div',null,...spendBlock(x,'ll vsp')));
       row.onclick=()=>{const o=det.hidden;box.querySelectorAll('.vdet').forEach(d=>d.hidden=true);box.querySelectorAll('button.vrow').forEach(b=>b.setAttribute('aria-expanded','false'));det.hidden=!o;row.setAttribute('aria-expanded',String(o))};
       it.append(det)}
     box.append(it)}
@@ -733,7 +790,7 @@ function noteLine(t){const b=h('span',{class:'bub'});b.innerHTML=BUB(false);retu
 function card(e){
   const sc=score(e),low=isBad(e),loc=[e.cuisine,e.address||locOf(e)].filter(Boolean).join('・');
   const media=e.photoUrl?h('img',{class:'media',src:e.photoUrl,alt:e.venue+' 的照片',loading:'lazy'}):null;
-  const items=(e.items||[]).length?h('ul',{class:'dishes'},e.items.map(i=>h('li',null,h('span',{class:'dn2'},i.name),starsEl(i.rating),i.rating>=5?recBadge():null,i.note?noteLine(i.note):null))):null;
+  const items=itemsView(e.items),[spB,spBox]=spendBlock(e);
   return h('article',{class:'card'+(low?' low':'')},media,
     h('div',{class:'cmeta'},h('span',null,`${modeShort(e)}・${md(e.date)}`),h('span',null,`${sc.toFixed(1)} / 5`)),
     h('div',{class:'trow'},h('h3',null,e.venue),low?h('div',{class:'stamp cstamp'},'踩雷'):null),
@@ -741,7 +798,8 @@ function card(e){
     e.note?h('div',{class:'ovr'},h('b',null,'整體評價：'),e.note):null,
     e.nextPick?nextLine(e.nextPick):null,
     items,
-    h('div',{class:'cfoot'},h('button',{class:'ll',type:'button',onclick:()=>openForm(e)},`${money(e.total)}${e.serviceFee?'（含服務費）':''}・份量${e.portion}`),h('span',{style:'display:flex;gap:16px;align-items:baseline'},mapLink(e.venue,e.address),delBtn(e))),
+    h('div',{class:'cfoot'},spB,h('span',{style:'display:flex;gap:16px;align-items:baseline'},h('button',{class:'ll',type:'button',style:'font-size:12px;letter-spacing:.14em',onclick:()=>openForm(e)},'編輯'),mapLink(e.venue,e.address),delBtn(e))),
+    spBox,
     visitsEl(e));
 }
 function delBtn(e){
@@ -808,7 +866,7 @@ function groupView(g,q){
   const l=g.list,n=l.length,bads=l.filter(isBad).length,a=avg(l);
   const d=l.filter(e=>e.mode==='dine').length,last=l.map(e=>e.date).sort().pop();
   const byName=new Map();
-  for(const e of l)for(const i of e.items||[]){if(i.rating<=2||i.rating>=5||key(i.name).includes(key(q))){const k=key(i.name),o=byName.get(k);if(!o||i.rating<o.rating)byName.set(k,i)}}
+  for(const e of l)for(const i of dishesOf(e.items)){if(i.rating<=2||i.rating>=5||key(i.name).includes(key(q))){const k=key(i.name),o=byName.get(k);if(!o||i.rating<o.rating)byName.set(k,i)}}
   const items=[...byName.values()].sort((x,y)=>x.rating-y.rating).slice(0,5);
   const ne=l.find(e=>e.verdict==='bad'&&e.note)||l.find(e=>e.note);
   const ae=l.find(e=>e.address)||l.find(e=>e.city||e.cuisine)||l[0],info=[ae.cuisine,ae.address||locOf(ae)].filter(Boolean).join('・');
@@ -828,7 +886,7 @@ function groupView(g,q){
 const STAR='<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 1.5l2.6 5.27 5.82.85-4.21 4.1.99 5.79L10 14.77l-5.2 2.74.99-5.79-4.21-4.1 5.82-.85L10 1.5z"/></svg>';
 const BUB=on=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" fill-opacity="${on?'.18':'1'}" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>`;
 const XI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"/></svg>';
-function dishRow(d={}){
+function dishRow(d={},inSet){
   const r=h('div',{class:'dr'});r.dataset.rating=d.rating||3;
   const name=h('input',{type:'text',class:'dn',placeholder:'餐點名稱','aria-label':'餐點名稱',value:d.name||''});
   name.addEventListener('input',()=>syncVerdict());
@@ -848,9 +906,21 @@ function dishRow(d={}){
   note.addEventListener('blur',()=>{paint();nrow.hidden=true});
   note.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();note.blur()}else if(e.key==='Escape'){e.stopPropagation();note.value=before;note.blur()}});
   const rm=h('button',{type:'button',class:'rmb','aria-label':'移除此品項',onclick:()=>{r.remove();if(!$('dl').children.length)$('dl').append(dishRow());syncVerdict();autoTotal()}});rm.innerHTML=XI;
-  r.append(h('div',{class:'dr1'},name,h('div',{class:'pw'},h('span',{class:'cur'},'$'),price),stars,nbtn,rm),nrow);
+  r.append(h('div',{class:'dr1'},name,...(inSet?[]:[h('div',{class:'pw'},h('span',{class:'cur'},'$'),price)]),stars,nbtn,rm),nrow);
   return r;
 }
+function setBlock(d={}){
+  const b=h('div',{class:'setb'});b.dataset.id=d.id||('s'+Math.random().toString(36).slice(2,7));
+  const name=h('input',{type:'text',class:'sn',placeholder:'套餐名稱','aria-label':'套餐名稱',maxlength:'30',value:d.name||''});
+  const price=h('input',{type:'number',inputmode:'numeric',min:'0',class:'spi',placeholder:'套餐價','aria-label':'套餐價',value:d.price||''});price.addEventListener('input',autoTotal);
+  const rm=h('button',{type:'button',class:'rmb','aria-label':'移除此套餐',onclick:()=>{b.remove();if(!$('dl').children.length)$('dl').append(dishRow());syncVerdict();autoTotal()}});rm.innerHTML=XI;
+  const body=h('div',{class:'sbody'}),add=h('button',{type:'button',class:'ll sadd'},'＋ 套餐內品項');
+  add.onclick=()=>{const r=dishRow({},true);body.append(r);r.querySelector('.dn').focus()};
+  (d.dishes&&d.dishes.length?d.dishes:[{}]).forEach(x=>body.append(dishRow(x,true)));
+  b.append(h('div',{class:'seth'},h('span',{class:'stag'},'套餐'),name,h('div',{class:'pw'},h('span',{class:'cur'},'$'),price),rm),body,add);
+  return b;
+}
+const allRows=()=>[...$('dl').querySelectorAll('.dr')];
 let isDelivery=false,platChoice='',cuisineVal='';
 function renderChips(){
   const box=$('chips'),pf=$('f-platform');
@@ -858,7 +928,7 @@ function renderChips(){
     h('input',{type:'text',id:'f-platform','aria-label':'平台名稱',placeholder:'平台名稱',value:pf?pf.value:'',hidden:platChoice!=='其他'}));
 }
 let svcOn=false,totalManual=false,filling=false;
-const dishSum=()=>[...$('dl').children].reduce((a,r)=>a+(+r.querySelector('.pi').value||0),0);
+const dishSum=()=>[...$('dl').querySelectorAll('.pi,.spi')].reduce((a,i)=>a+(+i.value||0),0);
 const calcTotal=(sum,svc)=>svc?Math.round(sum*1.1):sum;
 function autoTotal(){if(filling||totalManual)return;const v=calcTotal(dishSum(),svcOn);$('f-total').value=v||''}
 function setSvc(on,adjust){
@@ -899,9 +969,9 @@ function syncPortion(){$('pbs').querySelectorAll('button').forEach(b=>b.setAttri
 let npSel=new Set(),npAll=false,npPending=null;
 function npCands(){
   const m=new Map(),k=x=>key(x);
-  [...$('dl').children].forEach(r=>{const n=r.querySelector('.dn').value.trim();if(n&&!m.has(k(n)))m.set(k(n),{n,v:+r.dataset.rating||3,old:false})});
+  allRows().forEach(r=>{const n=r.querySelector('.dn').value.trim();if(n&&!m.has(k(n)))m.set(k(n),{n,v:+r.dataset.rating||3,old:false})});
   const v=$('f-venue').value.trim();
-  if(v)entries.filter(x=>key(x.venue)===key(v)&&x.id!==editing?.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(x=>(x.items||[]).forEach(i=>{if(i.name&&!m.has(k(i.name)))m.set(k(i.name),{n:i.name,v:i.rating||3,old:true})}));
+  if(v)entries.filter(x=>key(x.venue)===key(v)&&x.id!==editing?.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(x=>dishesOf(x.items).forEach(i=>{if(i.name&&!m.has(k(i.name)))m.set(k(i.name),{n:i.name,v:i.rating||3,old:true})}));
   return [...m.values()].sort((a,b)=>b.v-a.v);
 }
 function renderNP(){
@@ -921,7 +991,7 @@ function renderNP(){
 $('np-more').onclick=()=>{npAll=!npAll;renderNP()};
 function readNext(){const names=npCands().filter(c=>npSel.has(c.n)).map(c=>c.n),x=$('f-next').value.trim();return [...names,...(x?[x]:[])].join('、')}
 function syncVerdict(){
-  const its=[...$('dl').children].map(r=>({n:r.querySelector('.dn').value.trim(),v:+r.dataset.rating||3})).filter(x=>x.n);
+  const its=allRows().map(r=>({n:r.querySelector('.dn').value.trim(),v:+r.dataset.rating||3})).filter(x=>x.n);
   const lock=its.length>0&&!its.some(x=>x.v>=4)&&its.reduce((a,x)=>a+x.v,0)/its.length<3;
   const g=$('f-v-good'),lb=g.closest('label');
   g.disabled=lock;lb.classList.toggle('dis',lock);$('vhint').hidden=!lock;
@@ -944,13 +1014,25 @@ function fillForm(d){
   $('f-date').value=d.date||today();showDate();
   $('f-total').value=d.total||'';$('f-portion').value=d.portion||'剛好';syncPortion();
   $('f-v-'+(d.verdict||'ok')).checked=true;$('f-note').value=d.note||'';$('f-next').value='';npPending=d.nextPick||'';npAll=false;npSel=new Set();
-  $('dl').replaceChildren(...((d.items&&d.items.length?d.items:[{}]).map(dishRow)));
+  {const its=d.items||[],nodes=[];
+   its.filter(i=>i.type!=='set'&&!i.set).forEach(i=>nodes.push(dishRow(i)));
+   its.filter(i=>i.type==='set').forEach(x=>nodes.push(setBlock({...x,dishes:its.filter(i=>i.set===x.id)})));
+   if(!nodes.length)nodes.push(dishRow());
+   $('dl').replaceChildren(...nodes)}
   svcOn=!!d.serviceFee&&d.mode!=='delivery';$('svc').setAttribute('aria-pressed',String(svcOn));$('svc-wrap').hidden=d.mode==='delivery';
   totalManual=!!d.total&&d.total!==calcTotal(dishSum(),svcOn);
   $('err').textContent='';syncPhoto();syncMap();updateGeo();syncVerdict();syncVH();filling=false;
 }
 function readForm(){
-  const items=[...$('dl').children].map(r=>{const[n,p,nt]=r.querySelectorAll('input');return{name:n.value.trim(),price:+p.value||0,rating:+r.dataset.rating||3,note:nt.value.trim()}}).filter(i=>i.name).map(i=>i.note?i:{name:i.name,price:i.price,rating:i.rating});
+  const rowData=r=>{const pi=r.querySelector('.pi'),nt=r.querySelector('.nin'),i={name:r.querySelector('.dn').value.trim(),price:pi?+pi.value||0:0,rating:+r.dataset.rating||3};if(nt.value.trim())i.note=nt.value.trim();return i};
+  const items=[];
+  [...$('dl').children].forEach(el=>{
+    if(el.classList.contains('setb')){
+      const id=el.dataset.id,ds=[...el.querySelectorAll('.dr')].map(rowData).filter(i=>i.name),nm=el.querySelector('.sn').value.trim(),pr=+el.querySelector('.spi').value||0;
+      if(!ds.length&&!pr&&!nm)return;
+      items.push({type:'set',id,name:nm,price:pr});ds.forEach(i=>items.push({...i,set:id,price:0}));
+    }else{const i=rowData(el);if(i.name)items.push(i)}
+  });
   const mode=isDelivery?'delivery':'dine',g=geo($('f-address').value);
   const platform=mode==='delivery'?(platChoice==='其他'?$('f-platform').value.trim():platChoice):'';
   return{id:editing?.id||null,venue:$('f-venue').value.trim(),address:$('f-address').value.trim(),city:g.city,district:g.district,cuisine:cuisineVal,mode,platform,
@@ -983,7 +1065,8 @@ $('f-venue').addEventListener('input',()=>{syncVH();renderNP()});$('f-venue').ad
 $('f-address').addEventListener('input',()=>{syncMap();updateGeo()});
 $('add').onclick=()=>openForm(null);
 $('fx').onclick=closeForm;$('cancel').onclick=closeForm;
-$('add-dish').onclick=()=>$('dl').append(dishRow());
+$('add-single').onclick=()=>{const r=dishRow();$('dl').append(r);r.querySelector('.dn').focus()};
+$('add-set').onclick=()=>{const b=setBlock();$('dl').append(b);b.querySelector('.sn').focus()};
 $('mode-sw').onclick=()=>setMode(!isDelivery);
 $('dd-b').addEventListener('click',()=>$('dd-t').focus());
 $('dd-t').addEventListener('focus',e=>{ddQ='';ddIdx=0;drawDD();e.target.select()});
